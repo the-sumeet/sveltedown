@@ -63,7 +63,6 @@ A **live-preview** Markdown editor built on *CodeMirror 6*.
 	}
 	pre {
 		margin: 0;
-		padding: 1rem;
 		white-space: pre-wrap;
 		background: #fafafa;
 	}

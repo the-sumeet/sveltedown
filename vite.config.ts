@@ -25,9 +25,7 @@ export default defineConfig({
 			'@codemirror/lang-markdown',
 			'@codemirror/language',
 			'@codemirror/state',
-			'@codemirror/view',
-			'@lezer/highlight',
-			'@lezer/markdown'
+			'@codemirror/view'
 		]
 	},
 	test: {
@@ -42,8 +40,7 @@ export default defineConfig({
 						provider: playwright(),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
-					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					exclude: ['src/lib/server/**']
+					include: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},
 

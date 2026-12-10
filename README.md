@@ -25,14 +25,13 @@ A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.
 | `readonly`    | `boolean`                 | Prevents edits.                                         |
 | `class`       | `string`                  | Class on the wrapper element.                           |
 | `onchange`    | `(value: string) => void` | Called after each user edit (not for external updates). |
-| `extensions`  | `Extension[]`             | Extra CodeMirror extensions.                            |
 
 ## Development
 
 ```sh
 npm install
 npm run dev        # playground at src/routes
-npm run test:unit  # vitest (node + browser)
+npm test           # vitest (node + browser)
 npm run check
 ```
 

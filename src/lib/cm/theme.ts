@@ -3,7 +3,6 @@ import { EditorView } from '@codemirror/view';
 /** Base look for a prose editor: no gutters, no focus outline, readable type. */
 export const baseTheme = EditorView.theme({
 	'&': {
-		height: '100%',
 		fontSize: 'var(--sd-font-size, 1rem)'
 	},
 	'&.cm-focused': {
@@ -13,10 +12,9 @@ export const baseTheme = EditorView.theme({
 		fontFamily: 'var(--sd-font-family, system-ui, sans-serif)',
 		lineHeight: 'var(--sd-line-height, 1.6)'
 	},
+	// Only vertical padding here. CodeMirror's default `.cm-line` horizontal padding is kept
+	// so the caret at the start of a line is not clipped by the scroller's overflow.
 	'.cm-content': {
-		padding: 'var(--sd-padding, 1rem 0)'
-	},
-	'.cm-line': {
-		padding: '0'
+		paddingBlock: 'var(--sd-padding-block, 1rem)'
 	}
 });

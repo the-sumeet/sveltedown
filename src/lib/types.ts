@@ -1,5 +1,3 @@
-import type { Extension } from '@codemirror/state';
-
 export interface MarkdownEditorProps {
 	/** The Markdown source. Bindable. */
 	value?: string;
@@ -11,6 +9,4 @@ export interface MarkdownEditorProps {
 	class?: string;
 	/** Called with the new document after each user edit (not for external `value` updates). */
 	onchange?: (value: string) => void;
-	/** Extra CodeMirror extensions, applied after the built-in ones. */
-	extensions?: Extension[];
 }

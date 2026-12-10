@@ -11,8 +11,7 @@
 		placeholder = '',
 		readonly = false,
 		class: className = '',
-		onchange,
-		extensions = []
+		onchange
 	}: MarkdownEditorProps = $props();
 
 	/** Marks transactions that sync an external `value` into the editor. */
@@ -20,7 +19,6 @@
 
 	const readonlyCompartment = new Compartment();
 	const placeholderCompartment = new Compartment();
-	const userCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
 
@@ -51,7 +49,6 @@
 							createExtensions(),
 							readonlyCompartment.of(readonlyExtension(readonly)),
 							placeholderCompartment.of(placeholderFor(placeholder)),
-							userCompartment.of(extensions),
 							syncOut
 						]
 					})
@@ -79,10 +76,6 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: placeholderCompartment.reconfigure(placeholderFor(placeholder)) });
-	});
-
-	$effect(() => {
-		view?.dispatch({ effects: userCompartment.reconfigure(extensions) });
 	});
 </script>
 
