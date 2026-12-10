@@ -1,6 +1,8 @@
 import { EditorView } from '@codemirror/view';
 
-/** Base look for a prose editor: no gutters, no focus outline, readable type. */
+const CARET_GLIDE = '80ms ease-out';
+
+/** Base look for a prose editor: no gutters, no focus outline, readable type, a gliding caret. */
 export const baseTheme = EditorView.theme({
 	'&': {
 		fontSize: 'var(--sd-font-size, 1rem)'
@@ -16,5 +18,12 @@ export const baseTheme = EditorView.theme({
 	// so the caret at the start of a line is not clipped by the scroller's overflow.
 	'.cm-content': {
 		paddingBlock: 'var(--sd-padding-block, 1rem)'
+	},
+	// CodeMirror reuses the cursor element and only moves it, so a transition makes it glide.
+	'.cm-cursor': {
+		transition: `left ${CARET_GLIDE}, top ${CARET_GLIDE}, height ${CARET_GLIDE}`
+	},
+	'@media (prefers-reduced-motion: reduce)': {
+		'.cm-cursor': { transition: 'none' }
 	}
 });

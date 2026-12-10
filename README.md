@@ -27,6 +27,22 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Italic        | `*italic*`, `_italic_`     | in or next to the text        |
 | Strikethrough | `~~gone~~`                 | in or next to the text        |
 
+Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
+
+### Styling
+
+Set these CSS custom properties on the editor or any ancestor:
+
+| Property             | Default                   | Controls                        |
+| -------------------- | ------------------------- | ------------------------------- |
+| `--sd-font-family`   | `system-ui, sans-serif`   | Text font                       |
+| `--sd-font-size`     | `1rem`                    | Base font size                  |
+| `--sd-line-height`   | `1.6`                     | Line height                     |
+| `--sd-font-mono`     | `ui-monospace, monospace` | Inline code font                |
+| `--sd-padding-block` | `1rem`                    | Space above and below the text  |
+| `--sd-mark-color`    | `#9ca3af`                 | Colour of revealed syntax marks |
+| `--sd-link-color`    | `#2563eb`                 | Link colour                     |
+
 ### Props
 
 | Prop          | Type                      | Description                                             |

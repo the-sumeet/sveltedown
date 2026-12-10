@@ -117,6 +117,51 @@ describe('MarkdownEditor', () => {
 		expect(fontSize(title as Element)).toBeGreaterThan(fontSize(body));
 	});
 
+	test('clicking revealed heading marks puts the cursor in the marks', async () => {
+		// Arrange: reveal the heading's marks
+		const onchange = vi.fn();
+		const { container } = await render(MarkdownEditor, { value: '### Title\n\nbody', onchange });
+		await userEvent.click(container.querySelectorAll('.cm-line')[2]);
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+		await expect.poll(() => container.querySelector('.cm-sd-revealed')).not.toBeNull();
+
+		// Act: click the left edge of the marks, then add a level
+		const marks = container.querySelector('.cm-sd-revealed') as HTMLElement;
+		await userEvent.click(marks, { position: { x: 1, y: marks.offsetHeight / 2 } });
+		await userEvent.keyboard('#');
+
+		// Assert
+		expect(onchange).toHaveBeenLastCalledWith('#### Title\n\nbody');
+	});
+
+	test('typing inside a revealed element keeps its mark elements, so the fade-in does not replay', async () => {
+		// Arrange
+		const { container } = await render(MarkdownEditor, { value: '**bold** end' });
+		await userEvent.click(
+			[...container.querySelectorAll('span')].find((s) => s.textContent === 'bold') as Element
+		);
+		const before = [...container.querySelectorAll('.cm-sd-revealed')];
+		expect(before).toHaveLength(2);
+
+		// Act
+		await userEvent.keyboard('x');
+
+		// Assert
+		expect([...container.querySelectorAll('.cm-sd-revealed')]).toEqual(before);
+		expect(before.every((el) => el.isConnected)).toBe(true);
+	});
+
+	test('the caret glides between positions', async () => {
+		const { container } = await render(MarkdownEditor, { value: 'abc' });
+		content(container).focus();
+		await userEvent.keyboard('{End}');
+
+		await expect.poll(() => container.querySelector('.cm-cursor')).not.toBeNull();
+
+		const cursor = container.querySelector('.cm-cursor') as Element;
+		expect(getComputedStyle(cursor).transitionProperty).toContain('left');
+	});
+
 	test('unmounting destroys the editor', async () => {
 		const { container, unmount } = await render(MarkdownEditor, { value: 'x' });
 		expect(container.querySelector('.cm-editor')).not.toBeNull();

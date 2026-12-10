@@ -37,7 +37,19 @@ const INLINE_MARKS: Record<string, string> = {
 const HIDDEN_CLASS = 'cm-sd-hidden';
 const replaced = Decoration.replace({});
 const wrapped = Decoration.mark({ class: HIDDEN_CLASS, inclusive: true });
-const hiddenTheme = EditorView.baseTheme({ [`.${HIDDEN_CLASS}`]: { display: 'none' } });
+
+/** Revealed marks fade in rather than pop. */
+const REVEALED_CLASS = 'cm-sd-revealed';
+const revealed = Decoration.mark({ class: REVEALED_CLASS });
+
+const REVEAL_DURATION = '120ms';
+
+const livePreviewTheme = EditorView.theme({
+	[`.${HIDDEN_CLASS}`]: { display: 'none' },
+	[`.${REVEALED_CLASS}`]: { animation: `cm-sd-reveal ${REVEAL_DURATION} ease-out` },
+	'@keyframes cm-sd-reveal': { from: { opacity: '0' } },
+	'@media (prefers-reduced-motion: reduce)': { [`.${REVEALED_CLASS}`]: { animation: 'none' } }
+});
 
 const isSpace = (ch: string) => ch === ' ' || ch === '\t';
 
@@ -69,7 +81,10 @@ function headingMarks(state: EditorState, heading: MarkedNode): Span[] {
 	return marks;
 }
 
-/** Hidden syntax marks within `ranges`, except for the elements the selection touches. */
+/**
+ * Syntax-mark decorations within `ranges`: marks of the elements the selection touches are
+ * revealed, all others hidden. Unfocused, everything is hidden.
+ */
 export function buildDecorations(
 	state: EditorState,
 	ranges: readonly Span[],
@@ -77,6 +92,9 @@ export function buildDecorations(
 ): DecorationSet {
 	const decorations: Range<Decoration>[] = [];
 	const isRevealed = (from: number, to: number) => isFocused && touches(state, from, to);
+	const hide = ({ from, to }: Span) =>
+		decorations.push(wrapped.range(from, to), replaced.range(from, to));
+	const reveal = ({ from, to }: Span) => decorations.push(revealed.range(from, to));
 
 	for (const { from, to } of ranges) {
 		syntaxTree(state).iterate({
@@ -84,15 +102,16 @@ export function buildDecorations(
 			to,
 			enter: ({ name, node }) => {
 				let marks: Span[] = [];
+				let isShown = false;
 				if (HEADING.test(name)) {
 					const line = state.doc.lineAt(node.from);
-					if (!isRevealed(line.from, line.to)) marks = headingMarks(state, node);
+					marks = headingMarks(state, node);
+					isShown = isRevealed(line.from, line.to);
 				} else if (name in INLINE_MARKS) {
-					if (!isRevealed(node.from, node.to)) marks = node.getChildren(INLINE_MARKS[name]);
+					marks = node.getChildren(INLINE_MARKS[name]);
+					isShown = isRevealed(node.from, node.to);
 				}
-				for (const { from, to } of marks) {
-					decorations.push(wrapped.range(from, to), replaced.range(from, to));
-				}
+				marks.forEach(isShown ? reveal : hide);
 			}
 		});
 	}
@@ -126,4 +145,4 @@ const livePreviewPlugin = ViewPlugin.fromClass(
 );
 
 /** Hides Markdown syntax marks unless the cursor is on the element they belong to. */
-export const livePreview = [livePreviewPlugin, hiddenTheme];
+export const livePreview = [livePreviewPlugin, livePreviewTheme];

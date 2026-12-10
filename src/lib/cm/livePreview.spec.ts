@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { ensureSyntaxTree } from '@codemirror/language';
+import type { Decoration } from '@codemirror/view';
 import { createExtensions } from './setup.js';
 import { buildDecorations } from './livePreview.js';
 
@@ -9,22 +10,43 @@ interface Hidden {
 	text: string;
 }
 
-/** Returns the slices of `doc` that live preview hides with the cursor at `cursor`. */
-function hiddenSlices(doc: string, cursor: number, isFocused = true): Hidden[] {
+type Visit = (from: number, to: number, decoration: Decoration) => void;
+
+/** Runs `buildDecorations` over the whole doc with the cursor at `cursor`. */
+function eachDecoration(doc: string, cursor: number, isFocused: boolean, visit: Visit) {
 	const state = EditorState.create({
 		doc,
 		selection: { anchor: cursor },
 		extensions: createExtensions()
 	});
 	ensureSyntaxTree(state, state.doc.length);
-	const decorations = buildDecorations(state, [{ from: 0, to: state.doc.length }], isFocused);
+	buildDecorations(state, [{ from: 0, to: state.doc.length }], isFocused).between(
+		0,
+		state.doc.length,
+		visit
+	);
+}
 
+/** The slices of `doc` that live preview hides with the cursor at `cursor`. */
+function hiddenSlices(doc: string, cursor: number, isFocused = true): Hidden[] {
 	const hidden: Hidden[] = [];
 	// Each hidden slice is a replace (point) decoration plus a wrapping mark; count it once.
-	decorations.between(0, state.doc.length, (from, to, decoration) => {
-		if (decoration.point) hidden.push({ from, text: state.sliceDoc(from, to) });
+	eachDecoration(doc, cursor, isFocused, (from, to, decoration) => {
+		if (decoration.point) hidden.push({ from, text: doc.slice(from, to) });
 	});
 	return hidden.sort((a, b) => a.from - b.from);
+}
+
+/** The revealed mark slices of `doc`, each with the class live preview gives it. */
+function revealedSlices(doc: string, cursor: number): { text: string; class: string }[] {
+	const revealed: { from: number; text: string; class: string }[] = [];
+	eachDecoration(doc, cursor, true, (from, to, decoration) => {
+		const className: string = decoration.spec.class ?? '';
+		if (className.includes('cm-sd-revealed')) {
+			revealed.push({ from, text: doc.slice(from, to), class: className });
+		}
+	});
+	return revealed.sort((a, b) => a.from - b.from).map(({ text, class: c }) => ({ text, class: c }));
 }
 
 const texts = (hidden: Hidden[]) => hidden.map((h) => h.text);
@@ -115,5 +137,37 @@ describe('focus', () => {
 		const doc = '# **Title**';
 
 		expect(texts(hiddenSlices(doc, 4, false))).toEqual(['# ', '**', '**']);
+	});
+});
+
+describe('revealed marks', () => {
+	test('revealed heading marks are tagged for the fade-in', () => {
+		const doc = '## Title ##\n\nbody';
+
+		expect(revealedSlices(doc, 4)).toEqual([
+			{ text: '## ', class: 'cm-sd-revealed' },
+			{ text: ' ##', class: 'cm-sd-revealed' }
+		]);
+	});
+
+	test.each([
+		['**bold**', '**'],
+		['*it*', '*'],
+		['~~gone~~', '~~']
+	])('revealed %s marks are tagged for the fade-in', (markup, mark) => {
+		expect(revealedSlices(`${markup} end`, 2)).toEqual([
+			{ text: mark, class: 'cm-sd-revealed' },
+			{ text: mark, class: 'cm-sd-revealed' }
+		]);
+	});
+
+	test('hidden marks are not tagged as revealed', () => {
+		const doc = '# Title\n\n**bold** end';
+
+		expect(revealedSlices(doc, doc.length)).toEqual([]);
+	});
+
+	test('an empty heading has nothing to reveal', () => {
+		expect(revealedSlices('#\n\nbody', 0)).toEqual([]);
 	});
 });
