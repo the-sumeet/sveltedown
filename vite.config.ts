@@ -21,50 +21,13 @@ export default defineConfig({
 	// Pre-bundle up front so browser tests are not reloaded mid-run when Vite discovers them.
 	optimizeDeps: {
 		include: [
-			'lexical',
-			'bits-ui',
-			'codemirror',
 			'@codemirror/commands',
 			'@codemirror/lang-markdown',
 			'@codemirror/language',
-			'@codemirror/language-data',
-			'@codemirror/merge',
 			'@codemirror/state',
 			'@codemirror/view',
 			'@lezer/highlight',
-			'js-yaml',
-			'@lexical/link',
-			'@lexical/markdown',
-			'mdast-util-directive',
-			'mdast-util-frontmatter',
-			'mdast-util-gfm-table',
-			'mdast-util-gfm-task-list-item',
-			'mdast-util-mdx',
-			'micromark-extension-directive',
-			'micromark-extension-frontmatter',
-			'micromark-extension-gfm-table',
-			'micromark-extension-gfm-task-list-item',
-			'micromark-extension-mdxjs',
-			'@lexical/dragon',
-			'@lexical/extension',
-			'@lexical/history',
-			'@lexical/list',
-			'@lexical/rich-text',
-			'@lexical/selection',
-			'@lexical/text',
-			'@lexical/utils',
-			'@lexical/clipboard',
-			'mdast-util-from-markdown',
-			'mdast-util-to-markdown',
-			'mdast-util-gfm-strikethrough',
-			'mdast-util-highlight-mark',
-			'mdast-util-mdx-jsx',
-			'micromark-extension-gfm-strikethrough',
-			'micromark-extension-highlight-mark',
-			'micromark-extension-mdx-jsx',
-			'micromark-extension-mdx-md',
-			'micromark-factory-space',
-			'micromark-util-character'
+			'@lezer/markdown'
 		]
 	},
 	test: {
@@ -79,8 +42,7 @@ export default defineConfig({
 						provider: playwright(),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
-					// `.browser` tests run in the browser without being Svelte modules, so they can use Lexical's `$` functions.
-					include: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.browser.{test,spec}.{js,ts}'],
+					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					exclude: ['src/lib/server/**']
 				}
 			},
@@ -91,7 +53,7 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.browser.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}
 		]
