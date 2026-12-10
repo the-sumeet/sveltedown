@@ -1,0 +1,167 @@
+import { isolateHistory } from '@codemirror/commands';
+import { syntaxTree } from '@codemirror/language';
+import {
+	StateEffect,
+	StateField,
+	Transaction,
+	type EditorState,
+	type TransactionSpec
+} from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
+
+/** Stores a pasted or dropped image and returns the src to write into the Markdown. */
+export type ImageUploader = (file: File) => Promise<string>;
+
+export interface PendingUpload {
+	id: number;
+	/** The uploaded file's name. */
+	name: string;
+	/** The placeholder's range, kept up to date as the document changes. */
+	from: number;
+	to: number;
+}
+
+const addUploads = StateEffect.define<PendingUpload[]>();
+const removeUpload = StateEffect.define<number>();
+
+/** Placeholders of uploads in progress, mapped through edits made while they upload. */
+export const pendingUploads = StateField.define<readonly PendingUpload[]>({
+	create: () => [],
+	update(uploads, tr) {
+		let next = uploads.map(({ from, to, ...upload }) => ({
+			...upload,
+			from: tr.changes.mapPos(from, 1),
+			to: tr.changes.mapPos(to, -1)
+		}));
+		for (const effect of tr.effects) {
+			if (effect.is(addUploads)) next = [...next, ...effect.value];
+			if (effect.is(removeUpload)) next = next.filter((upload) => upload.id !== effect.value);
+		}
+		return next;
+	}
+});
+
+export const placeholderText = (name: string) => `![Uploading ${name}…]()`;
+
+const escapeAlt = (text: string) => text.replace(/[[\]\\]/g, '\\$&');
+const withoutExtension = (name: string) => name.replace(/\.[^.]+$/, '');
+const destination = (src: string) => (/[\s()]/.test(src) ? `<${src}>` : src);
+
+/** The Markdown for an uploaded file: its name (without extension) as alt text. */
+export function imageMarkdown(name: string, src: string): string {
+	return `![${escapeAlt(withoutExtension(name))}](${destination(src)})`;
+}
+
+let lastId = 0;
+
+interface Placement {
+	pos: number;
+	/** Inserted before the first placeholder. */
+	prefix: string;
+	/** Inserted between placeholders. */
+	separator: string;
+}
+
+function enclosingTable(state: EditorState, pos: number): SyntaxNode | null {
+	for (const side of [1, -1] as const) {
+		for (
+			let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
+			node;
+			node = node.parent
+		) {
+			if (node.name === 'Table') return node;
+		}
+	}
+	return null;
+}
+
+/**
+ * Where placeholders go without breaking the document. Inside a table cell they stay on the
+ * row's line, separated by spaces. At the edge of a table row (where a drop onto a rendered
+ * table lands) they would add a cell, so they go below the table instead.
+ */
+function placementAt(state: EditorState, pos: number): Placement {
+	const table = enclosingTable(state, pos);
+	if (!table) return { pos, prefix: '', separator: '\n' };
+	const line = state.doc.lineAt(pos);
+	if (pos > line.from && pos < line.to) return { pos, prefix: '', separator: ' ' };
+	return { pos: state.doc.lineAt(table.to).to, prefix: '\n\n', separator: '\n' };
+}
+
+/**
+ * Inserts one placeholder per file at `at` and starts tracking them. Placeholders stay out
+ * of the undo history: only the finished image is undoable, so undo never brings back a
+ * placeholder that nothing will replace. Returns the transaction and the upload ids.
+ */
+export function insertPlaceholders(
+	state: EditorState,
+	names: readonly string[],
+	at: number
+): { spec: TransactionSpec; ids: number[] } {
+	const { pos, prefix, separator } = placementAt(state, at);
+	const texts = names.map(placeholderText);
+	const starts = texts.map(
+		(_, i) =>
+			pos +
+			prefix.length +
+			texts.slice(0, i).reduce((sum, text) => sum + text.length + separator.length, 0)
+	);
+	const uploads = names.map((name, i) => ({
+		id: ++lastId,
+		name,
+		from: starts[i],
+		to: starts[i] + texts[i].length
+	}));
+	const insert = prefix + texts.join(separator);
+	return {
+		ids: uploads.map((upload) => upload.id),
+		spec: {
+			changes: { from: pos, insert },
+			selection: { anchor: pos + insert.length },
+			effects: addUploads.of(uploads),
+			scrollIntoView: true,
+			userEvent: 'input',
+			annotations: Transaction.addToHistory.of(false)
+		}
+	};
+}
+
+/**
+ * The transactions that finish upload `id`, to dispatch in order: the placeholder is removed
+ * outside the undo history, then the image Markdown is inserted as its own undo step (no
+ * image when `src` is null, i.e. the upload failed). A placeholder the user has edited is
+ * left alone. Returns nothing when the upload is no longer tracked, e.g. after another
+ * document was loaded.
+ */
+export function finishUpload(
+	state: EditorState,
+	id: number,
+	src: string | null
+): TransactionSpec[] {
+	const upload = state.field(pendingUploads, false)?.find((pending) => pending.id === id);
+	if (!upload) return [];
+
+	const { name, from, to } = upload;
+	const untrack = removeUpload.of(id);
+	if (state.sliceDoc(from, to) !== placeholderText(name)) return [{ effects: untrack }];
+
+	const removal: TransactionSpec = {
+		changes: { from, to },
+		effects: untrack,
+		annotations: Transaction.addToHistory.of(false)
+	};
+	if (src === null) return [removal];
+
+	const { main } = state.selection;
+	const isCursorAfter = main.empty && main.head === to;
+	const insert = imageMarkdown(name, src);
+	return [
+		removal,
+		{
+			changes: { from, insert },
+			...(isCursorAfter && { selection: { anchor: from + insert.length } }),
+			userEvent: 'input',
+			annotations: isolateHistory.of('full')
+		}
+	];
+}

@@ -1,14 +1,9 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Range } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import {
-	Decoration,
-	EditorView,
-	ViewPlugin,
-	type DecorationSet,
-	type ViewUpdate
-} from '@codemirror/view';
+import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { fadeInOnMount } from './motion.js';
+import { previewPlugin } from './previewPlugin.js';
 import { touches } from './selection.js';
 
 interface Span {
@@ -36,9 +31,9 @@ const HIDDEN_CLASS = 'cm-sd-hidden';
 const replaced = Decoration.replace({});
 const wrapped = Decoration.mark({ class: HIDDEN_CLASS, inclusive: true });
 
-/** Revealed marks fade in rather than pop. */
+/** Revealed marks fade in rather than pop. Shared with other previews, e.g. image sources. */
 const REVEALED_CLASS = 'cm-sd-revealed';
-const revealed = Decoration.mark({ class: REVEALED_CLASS });
+export const revealed = Decoration.mark({ class: REVEALED_CLASS });
 
 const livePreviewTheme = EditorView.theme({
 	[`.${HIDDEN_CLASS}`]: { display: 'none' },
@@ -110,30 +105,8 @@ export function buildDecorations(
 	return Decoration.set(decorations, true);
 }
 
-const buildForView = (view: EditorView) =>
-	buildDecorations(view.state, view.visibleRanges, view.hasFocus);
-
-const livePreviewPlugin = ViewPlugin.fromClass(
-	class {
-		decorations: DecorationSet;
-
-		constructor(view: EditorView) {
-			this.decorations = buildForView(view);
-		}
-
-		update(update: ViewUpdate) {
-			if (
-				update.docChanged ||
-				update.viewportChanged ||
-				update.selectionSet ||
-				update.focusChanged ||
-				syntaxTree(update.startState) !== syntaxTree(update.state)
-			) {
-				this.decorations = buildForView(update.view);
-			}
-		}
-	},
-	{ decorations: (plugin) => plugin.decorations }
+const livePreviewPlugin = previewPlugin((view) =>
+	buildDecorations(view.state, view.visibleRanges, view.hasFocus)
 );
 
 /** Hides Markdown syntax marks unless the cursor is on the element they belong to. */

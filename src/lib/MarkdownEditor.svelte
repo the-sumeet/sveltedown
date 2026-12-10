@@ -4,6 +4,7 @@
 	import { Compartment, EditorState, type Extension } from '@codemirror/state';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
 	import { syncEditorFocus } from './cm/focus.js';
+	import { images } from './cm/images/index.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
 
@@ -12,11 +13,14 @@
 		placeholder = '',
 		readonly = false,
 		class: className = '',
-		onchange
+		onchange,
+		resolveImageUrl,
+		uploadImage
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
 	const placeholderCompartment = new Compartment();
+	const imagesCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
 
@@ -26,6 +30,9 @@
 	];
 
 	const placeholderFor = (text: string): Extension => (text ? placeholderExtension(text) : []);
+
+	// Derived, so the extension (and its cache of resolved images) only changes with the props.
+	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
 
 	// Only edits made in the editor reach here: an external `value` replaces the whole state.
 	const syncOut = EditorView.updateListener.of((update) => {
@@ -43,6 +50,7 @@
 					createExtensions(),
 					readonlyCompartment.of(readonlyExtension(readonly)),
 					placeholderCompartment.of(placeholderFor(placeholder)),
+					imagesCompartment.of(imagesExtension),
 					syncOut
 				]
 			})
@@ -72,6 +80,10 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: placeholderCompartment.reconfigure(placeholderFor(placeholder)) });
+	});
+
+	$effect(() => {
+		view?.dispatch({ effects: imagesCompartment.reconfigure(imagesExtension) });
 	});
 </script>
 

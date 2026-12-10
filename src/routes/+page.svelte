@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { MarkdownEditor } from '#lib';
+	import { MarkdownEditor, fileToDataUrl } from '#lib';
+
+	const PICTURE =
+		"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='160'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%3E%3Cstop%20offset='0'%20stop-color='%236366f1'/%3E%3Cstop%20offset='1'%20stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='480'%20height='160'%20rx='12'%20fill='url(%23g)'/%3E%3C/svg%3E";
 
 	const SAMPLE = `# Heading 1
 ## Heading 2
@@ -20,6 +23,10 @@ A **live-preview** Markdown editor built on *CodeMirror 6*. Text can be __bold__
 | Tables | new | [GFM](https://github.github.com/gfm/#tables-extension-) |
 
 Click a cell to edit the table. Tab, Shift-Tab and Enter move between cells.
+
+![A gradient](${PICTURE} "Images render after their source")
+
+Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${PICTURE})
 `;
 
 	let value = $state(SAMPLE);
@@ -42,6 +49,7 @@ Click a cell to edit the table. Tab, Shift-Tab and Enter move between cells.
 			placeholder="Start writing…"
 			class="editor"
 			onchange={() => changes++}
+			uploadImage={fileToDataUrl}
 		/>
 		<pre>{value}</pre>
 	</div>

@@ -1,0 +1,57 @@
+import { syntaxTree } from '@codemirror/language';
+import type { EditorState, Range } from '@codemirror/state';
+import { Decoration, type DecorationSet } from '@codemirror/view';
+import { revealed } from '../livePreview.js';
+import { previewPlugin } from '../previewPlugin.js';
+import { touches } from '../selection.js';
+import type { ImageSources } from './sources.js';
+import { readImage } from './syntax.js';
+import { ImageWidget } from './widget.js';
+
+interface Span {
+	from: number;
+	to: number;
+}
+
+const hiddenSource = Decoration.replace({});
+
+/**
+ * Each image renders right after its source. The source is hidden unless the focused
+ * selection touches it; the image stays either way, so revealing it never moves or reloads it.
+ */
+export function buildImageDecorations(
+	state: EditorState,
+	ranges: readonly Span[],
+	isFocused: boolean,
+	sources: ImageSources
+): DecorationSet {
+	const decorations: Range<Decoration>[] = [];
+	for (const { from, to } of ranges) {
+		syntaxTree(state).iterate({
+			from,
+			to,
+			enter: ({ name, node }) => {
+				// Top-level tables render their own cells.
+				if (name === 'Table' && node.parent?.name === 'Document') return false;
+				if (name !== 'Image') return;
+				const image = readImage(state, node);
+				if (!image) return;
+
+				const isRevealed = isFocused && touches(state, image.from, image.to);
+				decorations.push((isRevealed ? revealed : hiddenSource).range(image.from, image.to));
+				// While its source is being edited, an image shows only if its src is already
+				// resolved, so the partial URLs typed along the way are never requested.
+				if (isRevealed && sources.settled(image.src) === undefined) return;
+				decorations.push(
+					Decoration.widget({ widget: new ImageWidget(image, sources), side: 1 }).range(image.to)
+				);
+			}
+		});
+	}
+	return Decoration.set(decorations, true);
+}
+
+export const imagePreview = (sources: ImageSources) =>
+	previewPlugin((view) =>
+		buildImageDecorations(view.state, view.visibleRanges, view.hasFocus, sources)
+	);

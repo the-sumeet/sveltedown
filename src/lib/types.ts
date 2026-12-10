@@ -1,3 +1,6 @@
+import type { ImageResolver } from './cm/images/sources.js';
+import type { ImageUploader } from './cm/images/upload.js';
+
 export interface MarkdownEditorProps {
 	/** The Markdown source. Bindable. */
 	value?: string;
@@ -9,4 +12,15 @@ export interface MarkdownEditorProps {
 	class?: string;
 	/** Called with the new document after each user edit (not for external `value` updates). */
 	onchange?: (value: string) => void;
+	/**
+	 * Maps an image src from the Markdown to a URL the browser can load, e.g. a relative path
+	 * to your app's file route. May be async; return null to not load it. Defaults to allowing
+	 * relative, http(s), blob and `data:image/` sources.
+	 */
+	resolveImageUrl?: ImageResolver;
+	/**
+	 * Stores a pasted or dropped image and returns the src to write into the Markdown.
+	 * Without it, pasted images are ignored. Use `fileToDataUrl` to embed them as base64.
+	 */
+	uploadImage?: ImageUploader;
 }

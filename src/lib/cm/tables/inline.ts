@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
+import { urlScheme } from '../url.js';
 import type { Cell } from './model.js';
 
 /** Rendered inline Markdown, as plain data so it can be built from state and tested without a DOM. */
@@ -28,14 +29,10 @@ const MARKS = new Set([
 
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto']);
 
-/**
- * The URL if it is safe to put in an `href`: relative, or http(s) or mailto. Browsers ignore
- * whitespace and control characters inside a scheme, so those are stripped before checking.
- */
+/** The URL if it is safe to put in an `href`: relative, or http(s) or mailto. */
 export function safeHref(url: string): string | null {
-	// eslint-disable-next-line no-control-regex
-	const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\u0000- ]/g, ''))?.[1];
-	return !scheme || SAFE_SCHEMES.has(scheme.toLowerCase()) ? url : null;
+	const scheme = urlScheme(url);
+	return !scheme || SAFE_SCHEMES.has(scheme) ? url : null;
 }
 
 const text = (value: string): InlineNode => ({ type: 'text', text: value });
