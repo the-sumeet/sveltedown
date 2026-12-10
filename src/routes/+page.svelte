@@ -12,6 +12,14 @@ A **live-preview** Markdown editor built on *CodeMirror 6*. Text can be __bold__
 ***both*** or ~~struck through~~. Move the cursor onto an element to reveal its syntax.
 
 # Closing marks are hidden too ##
+
+| Element | Status | Syntax |
+| :-- | :-: | --: |
+| **Headings** | done | \`#\` to \`######\` |
+| *Emphasis* | done | \`**\` \`*\` \`~~\` |
+| Tables | new | [GFM](https://github.github.com/gfm/#tables-extension-) |
+
+Click a cell to edit the table. Tab, Shift-Tab and Enter move between cells.
 `;
 
 	let value = $state(SAMPLE);

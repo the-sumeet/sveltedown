@@ -1,0 +1,89 @@
+import { describe, expect, test } from 'vitest';
+import { findNode, markdownState } from '../../../tests/markdownState.js';
+import { readTable } from './model.js';
+import { cellContent, safeHref } from './inline.js';
+
+/** Inline content of the single body cell of a one-column table. */
+const contentOf = (cellMarkdown: string) => {
+	const state = markdownState(`| h |\n| - |\n| ${cellMarkdown} |`);
+	const table = readTable(state, findNode(state, 'Table'));
+	if (!table) throw new Error('not a table');
+	return cellContent(state, table.rows[1][0]);
+};
+
+const text = (value: string) => ({ type: 'text', text: value });
+
+describe('cellContent', () => {
+	test('plain text', () => {
+		expect(contentOf('hello')).toEqual([text('hello')]);
+	});
+
+	test('an empty cell has no content', () => {
+		expect(contentOf('')).toEqual([]);
+	});
+
+	test('bold, italic, strikethrough and code become elements without their marks', () => {
+		expect(contentOf('a **b** *c* ~~d~~ `e`')).toEqual([
+			text('a '),
+			{ type: 'strong', children: [text('b')] },
+			text(' '),
+			{ type: 'em', children: [text('c')] },
+			text(' '),
+			{ type: 'del', children: [text('d')] },
+			text(' '),
+			{ type: 'code', children: [text('e')] }
+		]);
+	});
+
+	test('nested emphasis nests', () => {
+		expect(contentOf('**a *b***')).toEqual([
+			{ type: 'strong', children: [text('a '), { type: 'em', children: [text('b')] }] }
+		]);
+	});
+
+	test('links keep their label and a safe href', () => {
+		expect(contentOf('[see **this**](https://x.dev "title")')).toEqual([
+			{
+				type: 'link',
+				href: 'https://x.dev',
+				children: [text('see '), { type: 'strong', children: [text('this')] }]
+			}
+		]);
+	});
+
+	test('unsafe links render as text-only links', () => {
+		expect(contentOf('[x](javascript:alert(1))')).toEqual([
+			{ type: 'link', href: null, children: [text('x')] }
+		]);
+	});
+
+	test('escaped pipes and HTML stay as text', () => {
+		expect(contentOf('a \\| <b>c</b>')).toEqual([
+			text('a '),
+			text('|'),
+			text(' '),
+			text('<b>'),
+			text('c'),
+			text('</b>')
+		]);
+	});
+});
+
+describe('safeHref', () => {
+	test.each(['https://a.dev', 'http://a.dev', 'mailto:me@a.dev', 'notes/today.md', '#top'])(
+		'allows %s',
+		(url) => {
+			expect(safeHref(url)).toBe(url);
+		}
+	);
+
+	test.each([
+		'javascript:alert(1)',
+		'JavaScript:x',
+		'java\tscript:x',
+		'data:text/html,x',
+		'vbscript:x'
+	])('blocks %s', (url) => {
+		expect(safeHref(url)).toBeNull();
+	});
+});

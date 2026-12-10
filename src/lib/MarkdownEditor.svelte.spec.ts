@@ -6,6 +6,8 @@ import MarkdownEditor from './MarkdownEditor.svelte';
 
 const content = (container: HTMLElement) => container.querySelector('.cm-content') as HTMLElement;
 
+const UNDO = navigator.platform.startsWith('Mac') ? '{Meta>}z{/Meta}' : '{Control>}z{/Control}';
+
 describe('MarkdownEditor', () => {
 	test('renders the initial value', async () => {
 		const { container } = await render(MarkdownEditor, { value: 'Hello world' });
@@ -63,6 +65,37 @@ describe('MarkdownEditor', () => {
 		flushSync();
 
 		expect(onchange).not.toHaveBeenCalled();
+	});
+
+	test('undo after an external value change does not bring back the previous document', async () => {
+		// Arrange: edit note A, then load note B from outside
+		const onchange = vi.fn();
+		const { container, rerender } = await render(MarkdownEditor, { value: 'note A', onchange });
+		content(container).focus();
+		await userEvent.keyboard('{End}!');
+		await rerender({ value: 'note B' });
+		flushSync();
+		onchange.mockClear();
+
+		// Act
+		content(container).focus();
+		await userEvent.keyboard(UNDO);
+
+		// Assert
+		expect(content(container).textContent).toBe('note B');
+		expect(onchange).not.toHaveBeenCalled();
+	});
+
+	test('a document loaded while focused still counts as focused', async () => {
+		const { container, rerender } = await render(MarkdownEditor, { value: 'x' });
+		content(container).focus();
+		await expect.poll(() => document.activeElement === content(container)).toBe(true);
+
+		await rerender({ value: '| a |\n| - |\n| 1 |' });
+		flushSync();
+
+		// The cursor is at the start of the table, so a focused editor shows it raw.
+		expect(container.querySelector('.cm-sd-table')).toBeNull();
 	});
 
 	test('readonly makes the content non-editable', async () => {
@@ -160,6 +193,93 @@ describe('MarkdownEditor', () => {
 
 		const cursor = container.querySelector('.cm-cursor') as Element;
 		expect(getComputedStyle(cursor).transitionProperty).toContain('left');
+	});
+
+	describe('tables', () => {
+		const cellTexts = (container: HTMLElement, selector: string) =>
+			[...container.querySelectorAll(selector)].map((cell) => cell.textContent);
+
+		test('render as an HTML table with column alignment', async () => {
+			const { container } = await render(MarkdownEditor, {
+				value: '| a | b | c |\n| :-: | --: | - |\n| 1 | 2 | 3 |'
+			});
+
+			expect(cellTexts(container, 'th')).toEqual(['a', 'b', 'c']);
+			expect(cellTexts(container, 'td')).toEqual(['1', '2', '3']);
+			expect(
+				[...container.querySelectorAll<HTMLElement>('td')].map((cell) => cell.style.textAlign)
+			).toEqual(['center', 'right', '']);
+		});
+
+		test('render inline formatting in cells, and never link unsafe URLs', async () => {
+			const { container } = await render(MarkdownEditor, {
+				value: '| h |\n| - |\n| **b** [x](javascript:alert(1)) [y](https://y.dev) |'
+			});
+			const cell = container.querySelector('td') as HTMLElement;
+
+			expect(cell.querySelector('strong')?.textContent).toBe('b');
+			expect([...cell.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+				null,
+				'https://y.dev'
+			]);
+		});
+
+		test('clicking a cell puts the cursor in its source', async () => {
+			// Arrange
+			const onchange = vi.fn();
+			const { container } = await render(MarkdownEditor, {
+				value: '| a | b |\n| - | - |\n| 1 | 2 |',
+				onchange
+			});
+
+			// Act
+			await userEvent.click(container.querySelectorAll('td')[1]);
+			await userEvent.keyboard('x');
+
+			// Assert
+			expect(onchange).toHaveBeenLastCalledWith('| a | b |\n| - | - |\n| 1 | 2x |');
+			expect(container.querySelector('table')).toBeNull();
+		});
+
+		test.each([
+			['down from above', 'above', '{ArrowDown}{ArrowDown}', '| a |'],
+			['up from below', 'below', '{ArrowUp}{ArrowUp}', '| 1 |']
+		])(
+			'arrowing %s enters the table instead of jumping over it',
+			async (_how, start, keys, line) => {
+				// Arrange
+				const { container } = await render(MarkdownEditor, {
+					value: 'above\n\n| a |\n| - |\n| 1 |\n\nbelow'
+				});
+				const startLine = [...container.querySelectorAll('.cm-line')].find(
+					(el) => el.textContent === start
+				) as HTMLElement;
+				await userEvent.click(startLine);
+
+				// Act
+				await userEvent.keyboard(keys);
+
+				// Assert: the table is raw and the cursor is on its edge row
+				await expect.poll(() => container.querySelector('.cm-sd-table')).toBeNull();
+				const cursorLine = () => {
+					const node = getSelection()?.anchorNode;
+					const element = node instanceof Element ? node : node?.parentElement;
+					return element?.closest<HTMLElement>('.cm-line')?.innerText;
+				};
+				expect(cursorLine()).toBe(line);
+			}
+		);
+
+		test('show their inline marks while raw', async () => {
+			const { container } = await render(MarkdownEditor, { value: '| **a** |\n| - |\n| 1 |' });
+
+			// Vitest maps a <th> to a `cell` role locator, which doesn't match; click its content.
+			await userEvent.click(container.querySelector('th strong') as HTMLElement);
+
+			// The table turns raw once CodeMirror reports the focus change, a few ms after the click.
+			const firstLine = () => container.querySelector<HTMLElement>('.cm-line')?.innerText;
+			await expect.poll(firstLine).toBe('| **a** |');
+		});
 	});
 
 	test('unmounting destroys the editor', async () => {

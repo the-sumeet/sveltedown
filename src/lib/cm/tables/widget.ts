@@ -1,0 +1,77 @@
+import type { EditorState } from '@codemirror/state';
+import { WidgetType, type EditorView } from '@codemirror/view';
+import { cellContent, renderInline, type InlineNode } from './inline.js';
+import type { Alignment, TableModel } from './model.js';
+
+/** Rough rendered row height, so CodeMirror can estimate scroll height before measuring. */
+const ROW_HEIGHT_ESTIMATE_PX = 36;
+
+interface RenderedCell {
+	/** Where clicking the cell puts the cursor (end of its content), relative to the table start. */
+	offset: number;
+	content: InlineNode[];
+}
+
+/** A GFM table rendered as an HTML table. Clicking a cell puts the cursor in its source. */
+export class TableWidget extends WidgetType {
+	private readonly source: string;
+	private readonly alignments: Alignment[];
+	private readonly rows: RenderedCell[][];
+
+	constructor(state: EditorState, table: TableModel) {
+		super();
+		this.source = state.sliceDoc(table.from, table.to);
+		this.alignments = table.alignments;
+		this.rows = table.rows.map((row) =>
+			row.map((cell) => ({ offset: cell.to - table.from, content: cellContent(state, cell) }))
+		);
+	}
+
+	eq(other: TableWidget): boolean {
+		return other.source === this.source;
+	}
+
+	get estimatedHeight(): number {
+		return this.rows.length * ROW_HEIGHT_ESTIMATE_PX;
+	}
+
+	toDOM(view: EditorView): HTMLElement {
+		const wrapper = document.createElement('div');
+		wrapper.className = 'cm-sd-table';
+		const table = document.createElement('table');
+		const [header, ...body] = this.rows;
+
+		const headerRow = table.createTHead().insertRow();
+		header.forEach((cell, col) => headerRow.append(this.renderCell('th', cell, col)));
+		const tbody = table.createTBody();
+		for (const row of body) {
+			const bodyRow = tbody.insertRow();
+			row.forEach((cell, col) => bodyRow.append(this.renderCell('td', cell, col)));
+		}
+
+		wrapper.append(table);
+		wrapper.addEventListener('mousedown', (event) => editCell(view, wrapper, event));
+		// Links aren't followed from the rendered table; a click edits the cell instead.
+		wrapper.addEventListener('click', (event) => event.preventDefault());
+		return wrapper;
+	}
+
+	private renderCell(tag: 'th' | 'td', cell: RenderedCell, col: number): HTMLElement {
+		const element = document.createElement(tag);
+		element.dataset.offset = String(cell.offset);
+		element.style.textAlign = this.alignments[col] ?? '';
+		renderInline(cell.content, element);
+		return element;
+	}
+}
+
+/** Moves the cursor into the clicked cell's source, which reveals the table as raw Markdown. */
+function editCell(view: EditorView, wrapper: HTMLElement, event: MouseEvent) {
+	const cell = (event.target as Element).closest<HTMLElement>('[data-offset]');
+	if (!cell) return;
+	event.preventDefault();
+	// The widget may have been reused at a new position, so read where it starts now.
+	const anchor = view.posAtDOM(wrapper) + Number(cell.dataset.offset);
+	view.dispatch({ selection: { anchor } });
+	view.focus();
+}

@@ -132,6 +132,18 @@ describe('inline emphasis', () => {
 	});
 });
 
+describe('tables', () => {
+	test('leaves marks in top-level tables alone (the table widget renders them)', () => {
+		expect(hiddenSlices('| **a** |\n| - |\n| 1 |', 0, false)).toEqual([]);
+	});
+
+	test('hides marks in tables nested in other blocks, which stay as text', () => {
+		const doc = '> | **a** |\n> | - |\n> | 1 |';
+
+		expect(texts(hiddenSlices(doc, 0, false))).toEqual(['**', '**']);
+	});
+});
+
 describe('focus', () => {
 	test('hides everything while the editor is unfocused', () => {
 		const doc = '# **Title**';

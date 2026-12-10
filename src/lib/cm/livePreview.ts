@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Range } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
 import {
 	Decoration,
 	EditorView,
@@ -7,15 +8,12 @@ import {
 	type DecorationSet,
 	type ViewUpdate
 } from '@codemirror/view';
+import { fadeInOnMount } from './motion.js';
+import { touches } from './selection.js';
 
 interface Span {
 	from: number;
 	to: number;
-}
-
-/** The part of a syntax node this module needs. */
-interface MarkedNode extends Span {
-	getChildren(type: string): Span[];
 }
 
 const HEADING = /^ATXHeading[1-6]$/;
@@ -42,27 +40,18 @@ const wrapped = Decoration.mark({ class: HIDDEN_CLASS, inclusive: true });
 const REVEALED_CLASS = 'cm-sd-revealed';
 const revealed = Decoration.mark({ class: REVEALED_CLASS });
 
-const REVEAL_DURATION = '120ms';
-
 const livePreviewTheme = EditorView.theme({
 	[`.${HIDDEN_CLASS}`]: { display: 'none' },
-	[`.${REVEALED_CLASS}`]: { animation: `cm-sd-reveal ${REVEAL_DURATION} ease-out` },
-	'@keyframes cm-sd-reveal': { from: { opacity: '0' } },
-	'@media (prefers-reduced-motion: reduce)': { [`.${REVEALED_CLASS}`]: { animation: 'none' } }
+	...fadeInOnMount(`.${REVEALED_CLASS}`)
 });
 
 const isSpace = (ch: string) => ch === ' ' || ch === '\t';
-
-/** True when any selection range overlaps or touches [from, to]. */
-export function touches(state: EditorState, from: number, to: number): boolean {
-	return state.selection.ranges.some((range) => range.from <= to && range.to >= from);
-}
 
 /**
  * The opening `# ` (with its spaces) and any closing ` ##` of an ATX heading.
  * Empty headings keep their marks so the line doesn't render blank.
  */
-function headingMarks(state: EditorState, heading: MarkedNode): Span[] {
+function headingMarks(state: EditorState, heading: SyntaxNode): Span[] {
 	const [open, close] = heading.getChildren('HeaderMark');
 	const line = state.doc.lineAt(heading.from);
 
@@ -101,6 +90,9 @@ export function buildDecorations(
 			from,
 			to,
 			enter: ({ name, node }) => {
+				// Top-level tables render their cells themselves and show raw Markdown when touched,
+				// so their marks are left alone. Nested tables stay as text and are treated like it.
+				if (name === 'Table' && node.parent?.name === 'Document') return false;
 				let marks: Span[] = [];
 				let isShown = false;
 				if (HEADING.test(name)) {

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Annotation, Compartment, EditorState, type Extension } from '@codemirror/state';
+	import { Compartment, EditorState, type Extension } from '@codemirror/state';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
+	import { syncEditorFocus } from './cm/focus.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
 
@@ -13,9 +14,6 @@
 		class: className = '',
 		onchange
 	}: MarkdownEditorProps = $props();
-
-	/** Marks transactions that sync an external `value` into the editor. */
-	const externalSync = Annotation.define<boolean>();
 
 	const readonlyCompartment = new Compartment();
 	const placeholderCompartment = new Compartment();
@@ -29,31 +27,30 @@
 
 	const placeholderFor = (text: string): Extension => (text ? placeholderExtension(text) : []);
 
+	// Only edits made in the editor reach here: an external `value` replaces the whole state.
 	const syncOut = EditorView.updateListener.of((update) => {
 		if (!update.docChanged) return;
-		const doc = update.state.doc.toString();
-		value = doc;
-		const isExternal = update.transactions.some((tr) => tr.annotation(externalSync));
-		if (!isExternal) onchange?.(doc);
+		value = update.state.doc.toString();
+		onchange?.(value);
 	});
+
+	/** A fresh editor state for `doc`. Read untracked, so props don't become dependencies. */
+	const createState = (doc: string) =>
+		untrack(() =>
+			EditorState.create({
+				doc,
+				extensions: [
+					createExtensions(),
+					readonlyCompartment.of(readonlyExtension(readonly)),
+					placeholderCompartment.of(placeholderFor(placeholder)),
+					syncOut
+				]
+			})
+		);
 
 	// Attachments only run in the browser, so the editor is never created during SSR.
 	const createEditor: Attachment<HTMLDivElement> = (parent) => {
-		const editor = untrack(
-			() =>
-				new EditorView({
-					parent,
-					state: EditorState.create({
-						doc: value,
-						extensions: [
-							createExtensions(),
-							readonlyCompartment.of(readonlyExtension(readonly)),
-							placeholderCompartment.of(placeholderFor(placeholder)),
-							syncOut
-						]
-					})
-				})
-		);
+		const editor = new EditorView({ parent, state: createState(untrack(() => value)) });
 		view = editor;
 		return () => {
 			editor.destroy();
@@ -61,13 +58,12 @@
 		};
 	};
 
-	// External value -> editor. Skipped when the change came from the editor itself.
+	// External value -> editor, as a fresh state: loading another document must not leave
+	// undo history that leads back into the previous one. Skipped for the editor's own edits.
 	$effect(() => {
 		if (!view || value === view.state.doc.toString()) return;
-		view.dispatch({
-			changes: { from: 0, to: view.state.doc.length, insert: value },
-			annotations: externalSync.of(true)
-		});
+		view.setState(createState(value));
+		syncEditorFocus(view);
 	});
 
 	$effect(() => {

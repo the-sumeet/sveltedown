@@ -1,5 +1,6 @@
 import { HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
+import { LINK_COLOR, MONO_FONT } from './theme.js';
 
 const HEADING_TAGS = [
 	tags.heading1,
@@ -18,6 +19,6 @@ export const markdownHighlightStyle = HighlightStyle.define([
 	{ tag: tags.emphasis, fontStyle: 'italic' },
 	{ tag: tags.strikethrough, textDecoration: 'line-through' },
 	{ tag: tags.processingInstruction, color: 'var(--sd-mark-color, #9ca3af)' },
-	{ tag: [tags.link, tags.url], color: 'var(--sd-link-color, #2563eb)' },
-	{ tag: tags.monospace, fontFamily: 'var(--sd-font-mono, ui-monospace, monospace)' }
+	{ tag: [tags.link, tags.url], color: LINK_COLOR },
+	{ tag: tags.monospace, fontFamily: MONO_FONT }
 ]);
