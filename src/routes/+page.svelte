@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { MarkdownEditor } from '#lib';
 
-	const SAMPLE = `# sveltedown
+	const SAMPLE = `# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+##### Heading 5
+###### Heading 6
 
-A **live-preview** Markdown editor built on *CodeMirror 6*.
+A **live-preview** Markdown editor built on *CodeMirror 6*. Text can be __bold__, _italic_,
+***both*** or ~~struck through~~. Move the cursor onto an element to reveal its syntax.
 
-- [ ] Hide syntax marks when the cursor leaves them
-- [x] Two-way \`bind:value\`
-
-> Blockquotes, ~~strikethrough~~ and [links](https://svelte.dev) parse already.
+# Closing marks are hidden too ##
 `;
 
 	let value = $state(SAMPLE);

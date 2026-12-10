@@ -1,13 +1,15 @@
 import type { Extension } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
+import { markdownHighlightStyle } from './highlight.js';
+import { livePreview } from './livePreview.js';
 import { baseTheme } from './theme.js';
 
 /**
- * The built-in extensions every editor gets: Markdown (with GFM), history,
- * keymaps and the base theme. Line numbers and gutters are left out on purpose.
+ * The built-in extensions every editor gets: Markdown (with GFM) with live preview,
+ * history, keymaps and the base theme. Line numbers and gutters are left out on purpose.
  */
 export function createExtensions(): Extension[] {
 	return [
@@ -16,7 +18,8 @@ export function createExtensions(): Extension[] {
 		dropCursor(),
 		EditorView.lineWrapping,
 		markdown({ base: markdownLanguage }),
-		syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+		syntaxHighlighting(markdownHighlightStyle),
+		livePreview,
 		keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
 		baseTheme
 	];

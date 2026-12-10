@@ -2,7 +2,7 @@
 
 A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.
 
-> **Work in progress.** Version 3 is a rewrite from scratch. The Lexical-based 2.x editor lives in the git history.
+> **Work in progress.** Not published to npm yet.
 
 ## Usage
 
@@ -15,6 +15,17 @@ A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.
 
 <MarkdownEditor bind:value placeholder="Start writing…" />
 ```
+
+## Live preview
+
+Syntax marks are hidden and the text is shown styled. Marks come back only for the element the cursor touches, and everything renders while the editor is unfocused. The document itself always stays plain Markdown.
+
+| Element       | Syntax                     | Marks show when the cursor is |
+| ------------- | -------------------------- | ----------------------------- |
+| Headings 1–6  | `# Title` … `###### Title` | on the heading line           |
+| Bold          | `**bold**`, `__bold__`     | in or next to the text        |
+| Italic        | `*italic*`, `_italic_`     | in or next to the text        |
+| Strikethrough | `~~gone~~`                 | in or next to the text        |
 
 ### Props
 

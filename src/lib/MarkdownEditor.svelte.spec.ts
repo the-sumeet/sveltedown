@@ -8,9 +8,9 @@ const content = (container: HTMLElement) => container.querySelector('.cm-content
 
 describe('MarkdownEditor', () => {
 	test('renders the initial value', async () => {
-		const { container } = await render(MarkdownEditor, { value: '# Hello' });
+		const { container } = await render(MarkdownEditor, { value: 'Hello world' });
 
-		expect(content(container).textContent).toBe('# Hello');
+		expect(content(container).textContent).toBe('Hello world');
 	});
 
 	test('typing fires onchange with the new document', async () => {
@@ -73,6 +73,48 @@ describe('MarkdownEditor', () => {
 		flushSync();
 
 		expect(content(container).getAttribute('contenteditable')).toBe('true');
+	});
+
+	test('live preview hides syntax marks until the cursor touches an element', async () => {
+		// Arrange
+		const { container } = await render(MarkdownEditor, { value: '# Title\n\n**bold**' });
+		const lines = [...container.querySelectorAll<HTMLElement>('.cm-line')];
+		const visible = () => lines.map((line) => line.innerText.trim()).join('|');
+		expect(visible()).toBe('Title||bold');
+
+		// Act
+		await userEvent.click(lines[2]);
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+
+		// Assert
+		expect(visible()).toBe('Title||**bold**');
+
+		// Act: move focus out of the editor
+		(document.activeElement as HTMLElement).blur();
+
+		// Assert: everything renders again
+		await expect.poll(visible).toBe('Title||bold');
+	});
+
+	test('hidden marks leave no images in layout, so text after them wraps normally', async () => {
+		// Images (CodeMirror's widget buffers) are line-break opportunities, even before a comma.
+		const { container } = await render(MarkdownEditor, { value: '# Title\n\n**bold**, next' });
+
+		const laidOut = [...container.querySelectorAll('.cm-line img')].filter(
+			(img) => img.getClientRects().length > 0
+		);
+
+		expect(laidOut).toEqual([]);
+	});
+
+	test('headings render larger than body text', async () => {
+		const { container } = await render(MarkdownEditor, { value: '# Title\n\nbody' });
+		const [heading, , body] = container.querySelectorAll<HTMLElement>('.cm-line');
+
+		const title = [...heading.querySelectorAll('span')].find((s) => s.textContent === 'Title');
+		const fontSize = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+
+		expect(fontSize(title as Element)).toBeGreaterThan(fontSize(body));
 	});
 
 	test('unmounting destroys the editor', async () => {
