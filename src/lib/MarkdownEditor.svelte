@@ -15,6 +15,7 @@
 	import { safeImageSrc } from './cm/images/syntax.js';
 	import { images } from './cm/images/index.js';
 	import { linkOpener } from './cm/links/open.js';
+	import { tagOpener } from './cm/tags/index.js';
 	import { mermaid } from './cm/mermaid/index.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
@@ -28,6 +29,7 @@
 		resolveImageUrl,
 		uploadImage,
 		openLink,
+		openTag,
 		loadMermaid,
 		loadDrawingEditor,
 		saveDrawing,
@@ -38,6 +40,7 @@
 	const placeholderCompartment = new Compartment();
 	const imagesCompartment = new Compartment();
 	const linksCompartment = new Compartment();
+	const tagsCompartment = new Compartment();
 	const mermaidCompartment = new Compartment();
 	const drawingsCompartment = new Compartment();
 
@@ -50,6 +53,7 @@
 
 	const placeholderFor = (text: string): Extension => (text ? placeholderExtension(text) : []);
 	const openerFor = (open: typeof openLink): Extension => (open ? linkOpener.of(open) : []);
+	const tagOpenerFor = (open: typeof openTag): Extension => (open ? tagOpener.of(open) : []);
 
 	// Derived, so the extension (and its cache of resolved images) only changes with the props.
 	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
@@ -140,6 +144,7 @@
 					placeholderCompartment.of(placeholderFor(placeholder)),
 					imagesCompartment.of(imagesExtension),
 					linksCompartment.of(openerFor(openLink)),
+					tagsCompartment.of(tagOpenerFor(openTag)),
 					mermaidCompartment.of(mermaidExtension),
 					drawingsCompartment.of(drawingsFor(canEditDrawings)),
 					// Saved drawings outlive a new document: the image cache still has the old files.
@@ -183,6 +188,10 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: linksCompartment.reconfigure(openerFor(openLink)) });
+	});
+
+	$effect(() => {
+		view?.dispatch({ effects: tagsCompartment.reconfigure(tagOpenerFor(openTag)) });
 	});
 
 	$effect(() => {

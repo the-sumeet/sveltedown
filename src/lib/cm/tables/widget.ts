@@ -1,6 +1,7 @@
 import type { EditorState } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
 import { isOpenClick, linkOpener } from '../links/open.js';
+import { tagOpener } from '../tags/index.js';
 import { cellContent, renderInline, type InlineNode } from './inline.js';
 import type { Alignment, TableModel } from './model.js';
 
@@ -67,8 +68,15 @@ export class TableWidget extends WidgetType {
 	}
 }
 
-/** Opens the link an open-click landed on, if any. */
+/** Opens the link or tag an open-click landed on, if any. */
 function openLinkIn(view: EditorView, event: MouseEvent): boolean {
+	const tag = (event.target as Element).closest<HTMLElement>('[data-tag]');
+	const openTag = view.state.facet(tagOpener);
+	if (tag && openTag) {
+		event.preventDefault();
+		openTag(tag.dataset.tag ?? '');
+		return true;
+	}
 	const link = (event.target as Element).closest<HTMLElement>('a[data-target]');
 	if (!link) return false;
 	const { target = '', kind } = link.dataset;

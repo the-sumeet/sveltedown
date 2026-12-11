@@ -1,5 +1,8 @@
 import { HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
+import { highlightTag } from './highlights.js';
+import { TAG_CLASS } from './tags/index.js';
+import { hashtagTag } from './tags/hashtag.js';
 import { LINK_COLOR, MONO_FONT } from './theme.js';
 
 const HEADING_TAGS = [
@@ -20,7 +23,10 @@ export const markdownHighlightStyle = HighlightStyle.define([
 	{ tag: tags.strikethrough, textDecoration: 'line-through' },
 	{ tag: tags.processingInstruction, color: 'var(--sd-mark-color, #9ca3af)' },
 	{ tag: [tags.link, tags.url], color: LINK_COLOR },
-	{ tag: tags.monospace, fontFamily: MONO_FONT }
+	{ tag: tags.monospace, fontFamily: MONO_FONT },
+	{ tag: highlightTag, backgroundColor: 'var(--sd-highlight-bg, #fff3a3)', borderRadius: '2px' },
+	// Tags get a fixed class (not a generated one) so the tags theme and ⌘-click can find them.
+	{ tag: hashtagTag, class: TAG_CLASS }
 ]);
 
 /** A colour for code tokens, overridable as `--sd-code-<name>` (e.g. for a dark theme). */

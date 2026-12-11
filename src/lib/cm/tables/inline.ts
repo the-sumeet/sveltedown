@@ -2,13 +2,16 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { linkParts, referenceDefinitions, type LinkKind } from '../links/target.js';
+import { TAG_CLASS } from '../tags/index.js';
 import { decodeMarkdownText, safeHref } from '../url.js';
 import type { Cell } from './model.js';
 
 /** Rendered inline Markdown, as plain data so it can be built from state and tested without a DOM. */
 export type InlineNode =
 	| { type: 'text'; text: string }
-	| { type: 'strong' | 'em' | 'del' | 'code'; children: InlineNode[] }
+	| { type: 'strong' | 'em' | 'del' | 'code' | 'mark'; children: InlineNode[] }
+	/** A `#tag`, by name (without `#`). */
+	| { type: 'tag'; name: string }
 	| {
 			type: 'link';
 			/** For the `<a>`: set only for safe URLs. */
@@ -19,10 +22,11 @@ export type InlineNode =
 			children: InlineNode[];
 	  };
 
-const ELEMENTS: Record<string, 'strong' | 'em' | 'del' | 'code'> = {
+const ELEMENTS: Record<string, 'strong' | 'em' | 'del' | 'code' | 'mark'> = {
 	StrongEmphasis: 'strong',
 	Emphasis: 'em',
 	Strikethrough: 'del',
+	Highlight: 'mark',
 	InlineCode: 'code'
 };
 
@@ -30,6 +34,7 @@ const ELEMENTS: Record<string, 'strong' | 'em' | 'del' | 'code'> = {
 const MARKS = new Set([
 	'EmphasisMark',
 	'StrikethroughMark',
+	'HighlightMark',
 	'CodeMark',
 	'LinkMark',
 	'LinkTitle',
@@ -83,6 +88,7 @@ function convert(state: EditorState, node: SyntaxNode): InlineNode[] {
 		return [{ type: ELEMENTS[name], children: nodesIn(state, node, node.from, node.to) }];
 	}
 	if (LINK_NODES.test(name)) return linkNode(state, node);
+	if (name === 'Hashtag') return [{ type: 'tag', name: state.sliceDoc(node.from + 1, node.to) }];
 	if (name === 'Image') return label(state, node);
 	if (name === 'Escape' || name === 'Entity') {
 		return [text(decodeMarkdownText(state.sliceDoc(node.from, node.to)))];
@@ -105,6 +111,14 @@ export function renderInline(nodes: InlineNode[], parent: HTMLElement): void {
 	for (const node of nodes) {
 		if (node.type === 'text') {
 			parent.append(node.text);
+			continue;
+		}
+		if (node.type === 'tag') {
+			const tag = document.createElement('span');
+			tag.className = TAG_CLASS;
+			tag.dataset.tag = node.name;
+			tag.textContent = `#${node.name}`;
+			parent.append(tag);
 			continue;
 		}
 		const element = document.createElement(node.type === 'link' ? 'a' : node.type);

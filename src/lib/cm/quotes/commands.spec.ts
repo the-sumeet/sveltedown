@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { StateCommand } from '@codemirror/state';
+import { EditorSelection, EditorState, type StateCommand } from '@codemirror/state';
 import { markdownState } from '../../../tests/markdownState.js';
 import { exitQuote } from './commands.js';
 
@@ -21,6 +21,16 @@ describe('exitQuote', () => {
 	test('clears a quote that is only its marker, without adding a line', () => {
 		expect(run(exitQuote, '> ', 2)).toEqual({ handled: true, doc: '', cursor: 0 });
 		expect(run(exitQuote, 'a\n\n> ', 5)).toEqual({ handled: true, doc: 'a\n\n', cursor: 3 });
+	});
+
+	test('leaves several cursors to Enter, so none is dropped', () => {
+		let state = markdownState('> a\n> \nfoo', 0, [
+			EditorState.allowMultipleSelections.of(true)
+		]).update({
+			selection: EditorSelection.create([EditorSelection.cursor(6), EditorSelection.cursor(10)])
+		}).state;
+
+		expect(exitQuote({ state, dispatch: (tr) => (state = tr.state) })).toBe(false);
 	});
 
 	test('steps out one level from an empty nested line', () => {

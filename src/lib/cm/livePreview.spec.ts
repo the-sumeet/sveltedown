@@ -260,3 +260,12 @@ describe('escapes and entities', () => {
 		expect(hiddenSlices(doc, 0).map((h) => h.text)).toEqual(['`', '`']);
 	});
 });
+
+describe('highlights', () => {
+	test('hide their marks until the cursor is on them', () => {
+		const doc = 'a ==marked== b';
+
+		expect(hiddenSlices(doc, 0).map((h) => h.text)).toEqual(['==', '==']);
+		expect(hiddenSlices(doc, 5)).toEqual([]);
+	});
+});

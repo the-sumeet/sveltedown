@@ -25,7 +25,13 @@ const tablesTheme = EditorView.theme({
 		borderRadius: '4px',
 		backgroundColor: 'var(--sd-inline-code-bg, rgba(175, 184, 193, 0.2))'
 	},
-	'.cm-sd-table a': { color: LINK_COLOR }
+	'.cm-sd-table a': { color: LINK_COLOR },
+	// Matches highlights in the text (see highlight.ts).
+	'.cm-sd-table mark': {
+		color: 'inherit',
+		backgroundColor: 'var(--sd-highlight-bg, #fff3a3)',
+		borderRadius: '2px'
+	}
 });
 
 /**

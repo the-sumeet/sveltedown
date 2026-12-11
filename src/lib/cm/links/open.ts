@@ -7,7 +7,8 @@ import { linkAt, type LinkKind } from './target.js';
 export type LinkOpener = (target: string, kind: LinkKind) => void;
 
 export const LINK_CLASS = 'cm-sd-link';
-const MOD_HELD_CLASS = 'cm-sd-mod';
+/** On the scroller while ⌘/Ctrl is held: links and tags show a pointer. */
+export const MOD_HELD_CLASS = 'cm-sd-mod';
 
 const IS_APPLE =
 	typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform);

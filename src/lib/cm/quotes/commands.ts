@@ -15,7 +15,8 @@ const RAW_BLOCKS = /^(FencedCode|CodeBlock|HTMLBlock)$/;
  */
 export const exitQuote: StateCommand = ({ state, dispatch }) => {
 	const { main } = state.selection;
-	if (state.readOnly || !main.empty) return false;
+	// One cursor only: with several, lang-markdown's Enter handles them all.
+	if (state.readOnly || !main.empty || state.selection.ranges.length > 1) return false;
 	const line = state.doc.lineAt(main.head);
 	const quoteLine = quoteLineAt(state, line);
 	const last = quoteLine?.slots.at(-1);

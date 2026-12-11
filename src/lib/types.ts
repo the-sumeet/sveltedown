@@ -3,6 +3,7 @@ import type { ImageUploader } from './cm/images/upload.js';
 import type { LinkOpener } from './cm/links/open.js';
 import type { DrawingEditorLoader, DrawingSaver } from './cm/drawings/editor.js';
 import type { MermaidLoader } from './cm/mermaid/renderer.js';
+import type { TagOpener } from './cm/tags/index.js';
 
 export interface MarkdownEditorProps {
 	/** The Markdown source. Bindable. */
@@ -36,6 +37,11 @@ export interface MarkdownEditorProps {
 	 * `() => import('mermaid')` (install `mermaid` yourself). Called once, when the first
 	 * diagram shows. Without it, diagrams stay code.
 	 */
+	/**
+	 * Called with a tag (without `#`, e.g. `project/dotmd`) when it's ⌘/Ctrl-clicked, e.g. to
+	 * search for it. Without it, tags are only styled.
+	 */
+	openTag?: TagOpener;
 	loadMermaid?: MermaidLoader;
 	/**
 	 * Loads the drawing editor, e.g. `() => import('@the-sumeet/sveltedown/drawings')`

@@ -9,7 +9,10 @@ import { codeLanguage } from './code/languages.js';
 import { formatting } from './format/index.js';
 import { codeHighlightStyle, markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
+import { Highlight } from './highlights.js';
 import { WikiLink } from './links/wikiLink.js';
+import { Hashtag } from './tags/hashtag.js';
+import { tags } from './tags/index.js';
 import { lists } from './lists/index.js';
 import { livePreview } from './livePreview.js';
 import { quotes } from './quotes/index.js';
@@ -27,11 +30,16 @@ export function createExtensions(): Extension[] {
 		dropCursor(),
 		EditorView.lineWrapping,
 		// Code block languages load on demand, the first time a note uses one.
-		markdown({ base: markdownLanguage, codeLanguages: codeLanguage, extensions: [WikiLink] }),
+		markdown({
+			base: markdownLanguage,
+			codeLanguages: codeLanguage,
+			extensions: [WikiLink, Highlight, Hashtag]
+		}),
 		syntaxHighlighting(markdownHighlightStyle),
 		syntaxHighlighting(codeHighlightStyle),
 		livePreview,
 		links,
+		tags,
 		tables,
 		lists,
 		quotes,

@@ -19,6 +19,7 @@ const INLINE_MARKS: Record<string, string> = {
 	StrongEmphasis: 'EmphasisMark',
 	Emphasis: 'EmphasisMark',
 	Strikethrough: 'StrikethroughMark',
+	Highlight: 'HighlightMark',
 	InlineCode: 'CodeMark'
 };
 

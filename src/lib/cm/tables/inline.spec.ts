@@ -36,6 +36,14 @@ describe('cellContent', () => {
 		]);
 	});
 
+	test('highlights become marks, and tags tags', () => {
+		expect(contentOf('==hi== #idea')).toEqual([
+			{ type: 'mark', children: [text('hi')] },
+			text(' '),
+			{ type: 'tag', name: 'idea' }
+		]);
+	});
+
 	test('a wiki link becomes a link to its note', () => {
 		expect(contentOf('see [[note#h]]')).toEqual([
 			text('see '),

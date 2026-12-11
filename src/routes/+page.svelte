@@ -69,7 +69,9 @@ Rules split sections:
 
 ---
 
-Escapes and entities show as text: \\*not italic\\*, Tom &amp; Jerry &copy; 2026. Select a word and press ⌘B, ⌘I, ⌘⇧X, ⌘E or ⌘K.
+Highlight what matters with ==double equals==, and tag notes with #ideas or #project/dotmd (⌘-click a tag).
+
+Escapes and entities show as text: \\*not italic\\*, Tom &amp; Jerry &copy; 2026. Select a word and press ⌘B, ⌘I, ⌘⇧X, ⌘⇧H, ⌘E or ⌘K.
 
 > Quotes get a bar per level. Click a line to see its \`>\` marks; nothing moves.
 >
@@ -166,6 +168,7 @@ Drawings are SVG images with the Excalidraw scene inside. Hover one and click Ed
 			onchange={() => changes++}
 			uploadImage={fileToDataUrl}
 			openLink={(target, kind) => (opened = `${kind}: ${target}`)}
+			openTag={(tag) => (opened = `tag: ${tag}`)}
 			loadMermaid={() => import('mermaid')}
 			{resolveImageUrl}
 			loadDrawingEditor={() => import('#lib/drawings/index.js')}

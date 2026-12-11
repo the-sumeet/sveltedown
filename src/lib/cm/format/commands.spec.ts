@@ -5,6 +5,7 @@ import {
 	insertLink,
 	toggleBold,
 	toggleCode,
+	toggleHighlight,
 	toggleItalic,
 	toggleStrikethrough
 } from './commands.js';
@@ -33,7 +34,14 @@ describe('toggleBold', () => {
 		['bolds part of an italic word', 'a *[word]* b', 'a ***[word]*** b'],
 		['unwraps bold text the cursor is right after', 'a **bold**| b', 'a bold| b'],
 		['keeps spaces around a selection outside the marks', '[word ]next', '**[word]** next'],
-		['ignores a selection of only spaces', 'a[  ]b', 'a  **|**b']
+		['ignores a selection of only spaces', 'a[  ]b', 'a  **|**b'],
+		['bolds the word the cursor is in', 'a wo|rd b', 'a **wo|rd** b'],
+		[
+			'styles each paragraph of a selection across a blank line',
+			'[hello\n\nworld]',
+			'**[hello**\n\n**world]**'
+		],
+		['merges with bold text the selection overlaps', '[a **b]** c', '**[a b]** c']
 	])('%s', (_label, before, after) => {
 		expect(run(toggleBold, before)).toBe(after);
 	});
@@ -46,7 +54,9 @@ describe('toggleItalic', () => {
 		['unwraps the italic text the cursor is in', 'a *wo|rd* b', 'a wo|rd b'],
 		['italicises bold text without unbolding it', 'a **[word]** b', 'a ***[word]*** b'],
 		['unwraps italic inside bold', 'a ***[word]*** b', 'a **[word]** b'],
-		['italicises inside an empty bold pair', 'a **|**', 'a ***|***']
+		['italicises inside an empty bold pair', 'a **|**', 'a ***|***'],
+		['italicises the bold word the cursor is at the start of', 'a **|b** c', 'a ***|b*** c'],
+		['does nothing right after other marks it would break', 'a **b**| c', 'a **b**| c']
 	])('%s', (_label, before, after) => {
 		expect(run(toggleItalic, before)).toBe(after);
 	});
@@ -57,7 +67,11 @@ describe('toggleStrikethrough and toggleCode', () => {
 		[toggleStrikethrough, 'a [word] b', 'a ~~[word]~~ b'],
 		[toggleStrikethrough, 'a ~~wo|rd~~ b', 'a wo|rd b'],
 		[toggleCode, 'a [word] b', 'a `[word]` b'],
-		[toggleCode, 'a `wo|rd` b', 'a wo|rd b']
+		[toggleCode, 'a `wo|rd` b', 'a wo|rd b'],
+		[toggleCode, '[a `b` c]', '``[a `b` c]``'],
+		[toggleCode, '[`b and c]', '`` [`b and c] ``'],
+		[toggleHighlight, 'a [word] b', 'a ==[word]== b'],
+		[toggleHighlight, 'a ==wo|rd== b', 'a wo|rd b']
 	])('%#', (command, before, after) => {
 		expect(run(command, before)).toBe(after);
 	});
@@ -75,7 +89,8 @@ describe('insertLink', () => {
 			'see [https://x.dev] now',
 			'see [|](https://x.dev) now'
 		],
-		['starts an empty link at the cursor', 'see | now', 'see [|]() now']
+		['starts an empty link at the cursor', 'see | now', 'see [|]() now'],
+		['leaves a selection across paragraphs alone', '[one\n\ntwo]', '[one\n\ntwo]']
 	])('%s', (_label, before, after) => {
 		expect(run(insertLink, before)).toBe(after);
 	});

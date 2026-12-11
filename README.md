@@ -20,21 +20,23 @@ A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.
 
 Syntax marks are hidden and the text is shown styled. Marks come back only for the element the cursor touches, and everything renders while the editor is unfocused. The document itself always stays plain Markdown.
 
-| Element       | Syntax                                            | Marks show when the cursor is |
-| ------------- | ------------------------------------------------- | ----------------------------- |
-| Headings 1–6  | `# Title` … `###### Title`                        | on the heading line           |
-| Rules         | `---`, `***`, `___`                               | on the rule                   |
-| Escapes       | `\*not italic\*`                                  | in or next to the escape      |
-| Entities      | `&amp;`, `&copy;`, `&#x41;`                       | in or next to the entity      |
-| Bold          | `**bold**`, `__bold__`                            | in or next to the text        |
-| Italic        | `*italic*`, `_italic_`                            | in or next to the text        |
-| Strikethrough | `~~gone~~`                                        | in or next to the text        |
-| Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]` | in or next to the link        |
-| Lists         | `- item`, `1. item`                               | on the marker                 |
-| Tasks         | `- [ ] todo`, `- [x] done`                        | on the checkbox               |
-| Inline code   | `` `code` ``                                      | in or next to the code        |
-| Code blocks   | ` ```lang ` fences                                | in the block                  |
-| Diagrams      | ` ```mermaid ` code block                         | in the block (with a preview) |
+| Element       | Syntax                                                                | Marks show when the cursor is |
+| ------------- | --------------------------------------------------------------------- | ----------------------------- |
+| Headings 1–6  | `# Title` … `###### Title`                                            | on the heading line           |
+| Rules         | `---`, `***`, `___`                                                   | on the rule                   |
+| Escapes       | `\*not italic\*`                                                      | in or next to the escape      |
+| Entities      | `&amp;`, `&copy;`, `&#x41;`                                           | in or next to the entity      |
+| Bold          | `**bold**`, `__bold__`                                                | in or next to the text        |
+| Italic        | `*italic*`, `_italic_`                                                | in or next to the text        |
+| Strikethrough | `~~gone~~`                                                            | in or next to the text        |
+| Highlights    | `==marked==`                                                          | in or next to the text        |
+| Tags          | `#tag`, `#nested/tag` (shown as a pill; ⌘/Ctrl-click calls `openTag`) | always shown                  |
+| Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]`                     | in or next to the link        |
+| Lists         | `- item`, `1. item`                                                   | on the marker                 |
+| Tasks         | `- [ ] todo`, `- [x] done`                                            | on the checkbox               |
+| Inline code   | `` `code` ``                                                          | in or next to the code        |
+| Code blocks   | ` ```lang ` fences                                                    | in the block                  |
+| Diagrams      | ` ```mermaid ` code block                                             | in the block (with a preview) |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
 
@@ -45,6 +47,7 @@ Revealed marks fade in rather than pop. The caret glides between positions. All 
 | ⌘B       | Bold                                                               |
 | ⌘I       | Italic                                                             |
 | ⌘⇧X      | Strikethrough                                                      |
+| ⌘⇧H      | Highlight                                                          |
 | ⌘E       | Inline code                                                        |
 | ⌘K       | Link: `[text](…)` for selected text, `[…](url)` for a selected URL |
 
@@ -253,6 +256,10 @@ Set these CSS custom properties on the editor or any ancestor:
 | `--sd-code-radius`          | `6px`                     | Code block corner radius                                                                                                                                             |
 | `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                                                                 |
 | `--sd-inline-code-bg`       | `rgba(175,184,193,0.2)`   | Inline code background                                                                                                                                               |
+| `--sd-highlight-bg`         | `#fff3a3`                 | `==Highlight==` background                                                                                                                                           |
+| `--sd-tag-bg`               | `rgba(37,99,235,0.1)`     | Tag pill background                                                                                                                                                  |
+| `--sd-tag-color`            | `#1d4ed8`                 | Tag text colour                                                                                                                                                      |
+| `--sd-rule-color`           | `#d0d7de`                 | Horizontal rules                                                                                                                                                     |
 | `--sd-code-<token>`         | GitHub light palette      | Syntax colours: `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `tag`, `operator`, `invalid`                                               |
 
 ### Props
@@ -267,6 +274,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `resolveImageUrl`   | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
 | `uploadImage`       | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
 | `openLink`          | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
+| `openTag`           | `(tag: string) => void`                                      | Called with a ⌘/Ctrl-clicked tag, without `#` (e.g. `project/dotmd`).       |
 | `loadMermaid`       | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
 | `loadDrawingEditor` | `() => Promise<DrawingEditorModule>`                         | Loads the drawing editor. See [Drawings](#drawings).                        |
 | `saveDrawing`       | `(src: string, svg: string) => Promise<void>`                | Writes a drawing's SVG. See [Drawings](#drawings).                          |

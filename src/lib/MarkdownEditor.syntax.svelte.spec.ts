@@ -37,7 +37,8 @@ describe('formatting shortcuts', () => {
 		['{ControlOrMeta>}i{/ControlOrMeta}', '*word*'],
 		['{ControlOrMeta>}{Shift>}x{/Shift}{/ControlOrMeta}', '~~word~~'],
 		['{ControlOrMeta>}e{/ControlOrMeta}', '`word`'],
-		['{ControlOrMeta>}k{/ControlOrMeta}', '[word]()']
+		['{ControlOrMeta>}k{/ControlOrMeta}', '[word]()'],
+		['{ControlOrMeta>}{Shift>}h{/Shift}{/ControlOrMeta}', '==word==']
 	])('%s formats the selection', async (keys, expected) => {
 		const onchange = vi.fn();
 		const { container } = await render(MarkdownEditor, { value: 'word', onchange });
@@ -47,5 +48,47 @@ describe('formatting shortcuts', () => {
 		await userEvent.keyboard(keys);
 
 		expect(onchange).toHaveBeenLastCalledWith(expected);
+	});
+});
+
+describe('highlights and tags', () => {
+	test('highlight text with a background, its marks hidden', async () => {
+		const { container } = await render(MarkdownEditor, { value: 'top\n\na ==marked== word' });
+		const line = lineWith(container, 'marked')!;
+		const span = [...line.querySelectorAll('span')].find((el) => el.textContent === 'marked')!;
+
+		expect(line.textContent).toBe('a marked word');
+		expect(getComputedStyle(span).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+	});
+
+	test('show tags as pills that open with ⌘/Ctrl-click', async () => {
+		const openTag = vi.fn();
+		const { container } = await render(MarkdownEditor, {
+			value: 'top\n\nsee #project/dotmd now',
+			openTag
+		});
+		const tag = container.querySelector<HTMLElement>('.cm-sd-tag')!;
+
+		expect(tag.textContent).toBe('#project/dotmd');
+		await userEvent.click(tag);
+		expect(openTag).not.toHaveBeenCalled();
+		await userEvent.click(tag, { modifiers: ['ControlOrMeta'] });
+		expect(openTag).toHaveBeenCalledWith('project/dotmd');
+	});
+});
+
+describe('highlights and tags in tables', () => {
+	test('render in cells, and a cell’s tag opens with ⌘/Ctrl-click', async () => {
+		const openTag = vi.fn();
+		const { container } = await render(MarkdownEditor, {
+			value: 'top\n\n| note |\n| --- |\n| ==hi== #idea |',
+			openTag
+		});
+		const cell = container.querySelector<HTMLElement>('.cm-sd-table td')!;
+		const tag = cell.querySelector<HTMLElement>('.cm-sd-tag')!;
+
+		expect(cell.querySelector('mark')?.textContent).toBe('hi');
+		await userEvent.click(tag, { modifiers: ['ControlOrMeta'] });
+		expect(openTag).toHaveBeenCalledWith('idea');
 	});
 });
