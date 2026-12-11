@@ -1,6 +1,6 @@
 {
 	"name": "@the-sumeet/sveltedown",
-	"version": "2.0.0",
+	"version": "0.1.0",
 	"description": "A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.",
 	"keywords": [
 		"svelte",
@@ -118,5 +118,8 @@
 		"@lezer/common": "^1.5.7",
 		"@lezer/highlight": "^1.2.5",
 		"@lezer/markdown": "^1.8.3"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }
