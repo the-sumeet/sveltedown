@@ -101,6 +101,35 @@ Outside the block, the fences hide behind a header showing the language and, on 
 
 Inline `` `code` `` shows as a tinted pill with its backticks hidden until the cursor touches it.
 
+### Quotes and callouts
+
+`>` quotes get a bar per level and an indent; the `>` marks are hidden until the cursor is on the line, and show in place over their bars, so the text never moves. Enter continues a quote, and Enter on an empty quoted line steps out a level (ending the quote at the top level). Quotes inside list items stay as written.
+
+A quote whose first line starts with `[!type]` is a callout, the syntax [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) and [Obsidian callouts](https://help.obsidian.md/callouts) share:
+
+```md
+> [!WARNING]
+> GitHub's five: NOTE, TIP, IMPORTANT, WARNING and CAUTION.
+
+> [!faq]- Obsidian's types, with a custom title
+> `-` starts folded, `+` open; the chevron toggles it without changing the note.
+```
+
+Callouts show an icon and a title (the custom one, or the type), tinted by type. Types are case-insensitive; unknown types render as notes.
+
+| Type        | Aliases           | Type       | Aliases           |
+| ----------- | ----------------- | ---------- | ----------------- |
+| `note`      |                   | `success`  | `check`, `done`   |
+| `tip`       | `hint`            | `question` | `help`, `faq`     |
+| `important` |                   | `failure`  | `fail`, `missing` |
+| `warning`   | `attention`       | `danger`   | `error`           |
+| `caution`   |                   | `bug`      |                   |
+| `abstract`  | `summary`, `tldr` | `example`  |                   |
+| `info`      |                   | `quote`    | `cite`            |
+| `todo`      |                   |            |                   |
+
+To look the same on GitHub, stick to its five types and leave out titles and fold signs.
+
 ### Images
 
 `![alt](src "title")` renders the image right after its source. The source is hidden until the cursor touches it; the image stays put while you edit, so it never flickers or reloads. Obsidian's size suffix sets the size: `![cat|300](cat.png)` is 300px wide, `![cat|300x200](cat.png)` 300×200. An image that can't be loaded shows its alt text.
@@ -184,28 +213,32 @@ npm install react react-dom @excalidraw/excalidraw
 
 Set these CSS custom properties on the editor or any ancestor:
 
-| Property                    | Default                   | Controls                                                                                                               |
-| --------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                                                                                                              |
-| `--sd-font-size`            | `1rem`                    | Base font size                                                                                                         |
-| `--sd-line-height`          | `1.6`                     | Line height                                                                                                            |
-| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                                                                                                       |
-| `--sd-padding-block`        | `1rem`                    | Space above and below the text                                                                                         |
-| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks                                                                                        |
-| `--sd-link-color`           | `#2563eb`                 | Link colour                                                                                                            |
-| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                                                                                                     |
-| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background                                                                                                |
-| `--sd-image-radius`         | `4px`                     | Image corner radius                                                                                                    |
-| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves                                                                                      |
-| `--sd-list-indent`          | `1.5em`                   | Indentation per list level                                                                                             |
-| `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox                                                                                  |
-| `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour                                                                                               |
-| `--sd-error-color`          | `#dc2626`                 | Diagram and drawing error messages                                                                                     |
-| `--sd-code-bg`              | `#f6f8fa`                 | Code block background                                                                                                  |
-| `--sd-code-radius`          | `6px`                     | Code block corner radius                                                                                               |
-| `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                   |
-| `--sd-inline-code-bg`       | `rgba(175,184,193,0.2)`   | Inline code background                                                                                                 |
-| `--sd-code-<token>`         | GitHub light palette      | Syntax colours: `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `tag`, `operator`, `invalid` |
+| Property                    | Default                   | Controls                                                                                                                                                             |
+| --------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                                                                                                                                                            |
+| `--sd-font-size`            | `1rem`                    | Base font size                                                                                                                                                       |
+| `--sd-line-height`          | `1.6`                     | Line height                                                                                                                                                          |
+| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                                                                                                                                                     |
+| `--sd-padding-block`        | `1rem`                    | Space above and below the text                                                                                                                                       |
+| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks                                                                                                                                      |
+| `--sd-link-color`           | `#2563eb`                 | Link colour                                                                                                                                                          |
+| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                                                                                                                                                   |
+| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background                                                                                                                                              |
+| `--sd-image-radius`         | `4px`                     | Image corner radius                                                                                                                                                  |
+| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves                                                                                                                                    |
+| `--sd-list-indent`          | `1.5em`                   | Indentation per list level                                                                                                                                           |
+| `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox                                                                                                                                |
+| `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour                                                                                                                                             |
+| `--sd-quote-bar`            | `#d0d7de`                 | Quote bars                                                                                                                                                           |
+| `--sd-quote-indent`         | `1.25rem`                 | Indentation per quote level                                                                                                                                          |
+| `--sd-quote-color`          | `inherit`                 | Quoted text colour                                                                                                                                                   |
+| `--sd-callout-<type>`       | GitHub's alert colours    | Callout colours: `note`, `tip`, `important`, `warning`, `caution`, `abstract`, `info`, `todo`, `success`, `question`, `failure`, `danger`, `bug`, `example`, `quote` |
+| `--sd-error-color`          | `#dc2626`                 | Diagram and drawing error messages                                                                                                                                   |
+| `--sd-code-bg`              | `#f6f8fa`                 | Code block background                                                                                                                                                |
+| `--sd-code-radius`          | `6px`                     | Code block corner radius                                                                                                                                             |
+| `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                                                                 |
+| `--sd-inline-code-bg`       | `rgba(175,184,193,0.2)`   | Inline code background                                                                                                                                               |
+| `--sd-code-<token>`         | GitHub light palette      | Syntax colours: `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `tag`, `operator`, `invalid`                                               |
 
 ### Props
 

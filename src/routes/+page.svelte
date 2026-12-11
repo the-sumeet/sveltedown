@@ -65,6 +65,31 @@ A block without a language stays plain.
 
 Type three backticks and a language, then Enter, to start a new block.
 
+> Quotes get a bar per level. Click a line to see its \`>\` marks; nothing moves.
+>
+> > Nested quotes stack their bars.
+
+> [!NOTE]
+> GitHub alerts and Obsidian callouts render as boxes.
+
+> [!TIP]
+> Helpful advice for doing things better.
+
+> [!IMPORTANT]
+> Key information users need to know.
+
+> [!WARNING]
+> Urgent info that needs immediate attention.
+
+> [!CAUTION]
+> Advises about risks or negative outcomes.
+
+> [!example] A custom title
+> Obsidian's types work too, with a title of your own.
+
+> [!faq]- Why is this one folded?
+> \`[!faq]-\` starts folded and \`[!faq]+\` open. The chevron toggles it without changing the note.
+
 Mermaid diagrams render in place. Click one to edit it with a live preview:
 
 \`\`\`mermaid
