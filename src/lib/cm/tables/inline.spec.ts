@@ -43,6 +43,10 @@ describe('cellContent', () => {
 		]);
 	});
 
+	test('entity references are decoded', () => {
+		expect(contentOf('x &amp; y')).toEqual([text('x '), text('&'), text(' y')]);
+	});
+
 	test('an undefined reference stays as text', () => {
 		expect(contentOf('[z]')).toEqual([text('[z]')]);
 	});

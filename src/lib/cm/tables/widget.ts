@@ -15,21 +15,22 @@ interface RenderedCell {
 
 /** A GFM table rendered as an HTML table. Clicking a cell puts the cursor in its source. */
 export class TableWidget extends WidgetType {
-	private readonly source: string;
+	/** Everything the table renders, so `eq` notices any visible change (even a link definition elsewhere). */
+	private readonly key: string;
 	private readonly alignments: Alignment[];
 	private readonly rows: RenderedCell[][];
 
 	constructor(state: EditorState, table: TableModel) {
 		super();
-		this.source = state.sliceDoc(table.from, table.to);
 		this.alignments = table.alignments;
 		this.rows = table.rows.map((row) =>
 			row.map((cell) => ({ offset: cell.to - table.from, content: cellContent(state, cell) }))
 		);
+		this.key = JSON.stringify([this.alignments, this.rows]);
 	}
 
 	eq(other: TableWidget): boolean {
-		return other.source === this.source;
+		return other.key === this.key;
 	}
 
 	get estimatedHeight(): number {

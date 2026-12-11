@@ -27,6 +27,8 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Italic        | `*italic*`, `_italic_`                            | in or next to the text        |
 | Strikethrough | `~~gone~~`                                        | in or next to the text        |
 | Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]` | in or next to the link        |
+| Lists         | `- item`, `1. item`                               | on the marker                 |
+| Tasks         | `- [ ] todo`, `- [x] done`                        | on the checkbox               |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
 
@@ -41,6 +43,21 @@ GFM tables render as a grid. Clicking a cell, or moving the cursor into the tabl
 | `Enter`     | Same column in the next row; adds a row after the last row, and on an empty last row leaves the table |
 
 These only move the cursor and never rewrite your table; an added row is a plain `|  |  |`, undoable on its own. Cells render bold, italic, strikethrough, code and links; only `http(s):`, `mailto:` and relative links get an `href`. Tables inside block quotes and lists stay as raw Markdown.
+
+### Lists
+
+Bullets show as glyphs (•, ◦, ▪ by depth) and tasks as checkboxes; ordered lists keep their numbers. Items hang at their text, so wrapped rows line up under the first word, and nested lists show indentation guides. A marker reveals when the cursor is on it, never just from typing in the item. Done tasks are struck through.
+
+| Key            | Action                                                           |
+| -------------- | ---------------------------------------------------------------- |
+| `Enter`        | New item; on an empty last item, ends the list with a blank line |
+| `Backspace`    | At the start of an item, removes its marker                      |
+| `Tab`          | Nests the item, with its children, under the item above          |
+| `Shift-Tab`    | Moves the item, with its children, out a level                   |
+| `⌘/Ctrl-Enter` | Toggles the task on the line (or all selected tasks)             |
+| Click checkbox | Toggles the task, without moving the cursor                      |
+
+Lists inside block quotes stay as raw Markdown.
 
 ### Links
 
@@ -105,19 +122,22 @@ The editor doesn't decide where images live. Two props hand that to your app:
 
 Set these CSS custom properties on the editor or any ancestor:
 
-| Property                    | Default                   | Controls                          |
-| --------------------------- | ------------------------- | --------------------------------- |
-| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                         |
-| `--sd-font-size`            | `1rem`                    | Base font size                    |
-| `--sd-line-height`          | `1.6`                     | Line height                       |
-| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                  |
-| `--sd-padding-block`        | `1rem`                    | Space above and below the text    |
-| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks   |
-| `--sd-link-color`           | `#2563eb`                 | Link colour                       |
-| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                |
-| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background           |
-| `--sd-image-radius`         | `4px`                     | Image corner radius               |
-| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves |
+| Property                    | Default                   | Controls                              |
+| --------------------------- | ------------------------- | ------------------------------------- |
+| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                             |
+| `--sd-font-size`            | `1rem`                    | Base font size                        |
+| `--sd-line-height`          | `1.6`                     | Line height                           |
+| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                      |
+| `--sd-padding-block`        | `1rem`                    | Space above and below the text        |
+| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks       |
+| `--sd-link-color`           | `#2563eb`                 | Link colour                           |
+| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                    |
+| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background               |
+| `--sd-image-radius`         | `4px`                     | Image corner radius                   |
+| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves     |
+| `--sd-list-indent`          | `1.5em`                   | Indentation per list level            |
+| `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox |
+| `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour              |
 
 ### Props
 

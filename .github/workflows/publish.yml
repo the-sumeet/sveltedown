@@ -31,7 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run check
-      - run: npx vitest --run
-      - run: npx playwright test
+      # Node and browser (Playwright Chromium) tests.
+      - run: npm test
       # Builds the package (prepack), then publishes with provenance.
       - run: npm publish --access public

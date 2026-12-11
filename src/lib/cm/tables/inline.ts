@@ -2,7 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { linkParts, referenceDefinitions, type LinkKind } from '../links/target.js';
-import { safeHref } from '../url.js';
+import { decodeMarkdownText, safeHref } from '../url.js';
 import type { Cell } from './model.js';
 
 /** Rendered inline Markdown, as plain data so it can be built from state and tested without a DOM. */
@@ -84,7 +84,9 @@ function convert(state: EditorState, node: SyntaxNode): InlineNode[] {
 	}
 	if (LINK_NODES.test(name)) return linkNode(state, node);
 	if (name === 'Image') return label(state, node);
-	if (name === 'Escape') return [text(state.sliceDoc(node.from + 1, node.to))];
+	if (name === 'Escape' || name === 'Entity') {
+		return [text(decodeMarkdownText(state.sliceDoc(node.from, node.to)))];
+	}
 	return node.firstChild
 		? nodesIn(state, node, node.from, node.to)
 		: [text(state.sliceDoc(node.from, node.to))];

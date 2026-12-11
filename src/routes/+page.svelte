@@ -30,6 +30,17 @@ Click one to edit it; ⌘/Ctrl-click to open it. Select text and paste a URL to 
 
 [gfm]: https://github.github.com/gfm/
 
+- Lists hang at their text, so a long item that wraps onto a second row lines up under its first word instead of under the bullet.
+  - Nested items get their own bullet and an indentation guide
+    - Tab and Shift-Tab move an item with its children
+- Enter continues a list; Enter on an empty item ends it
+
+1. Ordered lists keep their numbers
+2. Like this
+
+- [x] Tasks show as checkboxes
+- [ ] Click one to toggle it, or press ⌘/Ctrl-Enter on its line
+
 ![A gradient](${PICTURE} "Images render after their source")
 
 Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${PICTURE})

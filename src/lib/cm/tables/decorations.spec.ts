@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import type { Decoration } from '@codemirror/view';
-import { markdownState } from '../../../tests/markdownState.js';
+import { findNode, markdownState } from '../../../tests/markdownState.js';
 import { buildTableDecorations } from './decorations.js';
+import { readTable } from './model.js';
+import { TableWidget } from './widget.js';
 
 const DOC = 'intro\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\nend';
 const TABLE_FROM = DOC.indexOf('|');
@@ -49,5 +51,20 @@ describe('buildTableDecorations', () => {
 
 	test('leaves tables nested in other blocks alone', () => {
 		expect(decorationsAt('> | a | b |\n> | - | - |\n> | 1 | 2 |', 0)).toEqual([]);
+	});
+});
+
+describe('TableWidget reuse', () => {
+	test('a table is redrawn when a link definition it uses changes', () => {
+		const widgetFor = (definition: string) => {
+			const doc = `| [d][r] |\n| - |\n\n[r]: ${definition}`;
+			const state = markdownState(doc);
+			const table = readTable(state, findNode(state, 'Table'));
+			if (!table) throw new Error('not a table');
+			return new TableWidget(state, table);
+		};
+
+		expect(widgetFor('https://old.dev').eq(widgetFor('https://old.dev'))).toBe(true);
+		expect(widgetFor('https://old.dev').eq(widgetFor('https://new.dev'))).toBe(false);
 	});
 });

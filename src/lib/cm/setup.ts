@@ -2,10 +2,11 @@ import type { Extension } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
-import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
 import { WikiLink } from './links/wikiLink.js';
+import { lists } from './lists/index.js';
 import { livePreview } from './livePreview.js';
 import { tables } from './tables/index.js';
 import { baseTheme } from './theme.js';
@@ -25,7 +26,9 @@ export function createExtensions(): Extension[] {
 		livePreview,
 		links,
 		tables,
-		keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+		lists,
+		// markdown() adds lang-markdown's own keymap (list and quote continuation on Enter).
+		keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
 		baseTheme
 	];
 }
