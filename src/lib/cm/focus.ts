@@ -1,7 +1,8 @@
 import { StateEffect, StateField } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-const setFocus = StateEffect.define<boolean>();
+/** Sets `editorFocus` (dispatched by CodeMirror on focus changes; tests use it directly). */
+export const setFocus = StateEffect.define<boolean>();
 
 /**
  * Whether the editor has focus, as editor state. Block decorations must come from state,

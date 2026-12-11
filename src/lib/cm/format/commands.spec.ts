@@ -41,7 +41,13 @@ describe('toggleBold', () => {
 			'[hello\n\nworld]',
 			'**[hello**\n\n**world]**'
 		],
-		['merges with bold text the selection overlaps', '[a **b]** c', '**[a b]** c']
+		['merges with bold text the selection overlaps', '[a **b]** c', '**[a b]** c'],
+		['styles each list item of a selection', '- [a\n- b]', '- **[a**\n- **b]**'],
+		[
+			'styles a heading and the text under it separately',
+			'[# Title\ntext]',
+			'# **[Title**\n**text]**'
+		]
 	])('%s', (_label, before, after) => {
 		expect(run(toggleBold, before)).toBe(after);
 	});
@@ -90,7 +96,8 @@ describe('insertLink', () => {
 			'see [|](https://x.dev) now'
 		],
 		['starts an empty link at the cursor', 'see | now', 'see [|]() now'],
-		['leaves a selection across paragraphs alone', '[one\n\ntwo]', '[one\n\ntwo]']
+		['leaves a selection across paragraphs alone', '[one\n\ntwo]', '[one\n\ntwo]'],
+		['leaves a selection across list items alone', '- [a\n- b]', '- [a\n- b]']
 	])('%s', (_label, before, after) => {
 		expect(run(insertLink, before)).toBe(after);
 	});

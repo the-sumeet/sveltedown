@@ -4,7 +4,14 @@
 	const PICTURE =
 		"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='160'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%3E%3Cstop%20offset='0'%20stop-color='%236366f1'/%3E%3Cstop%20offset='1'%20stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='480'%20height='160'%20rx='12'%20fill='url(%23g)'/%3E%3C/svg%3E";
 
-	const SAMPLE = `# Heading 1
+	const SAMPLE = `---
+title: The sveltedown playground
+tags:
+  - markdown
+  - svelte
+status: draft
+---
+# Heading 1
 ## Heading 2
 ### Heading 3
 #### Heading 4

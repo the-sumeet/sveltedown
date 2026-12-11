@@ -30,7 +30,7 @@ interface Span {
 	to: number;
 }
 
-/** Inline marks can't span paragraphs, so a selection is styled one paragraph at a time. */
+/** A blank line: a selection across one spans paragraphs. */
 const BLANK_LINE = /\n[ \t]*\n/;
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
@@ -96,17 +96,40 @@ function wordAt(state: EditorState, pos: number): Span | null {
 	return from < to ? { from, to } : null;
 }
 
-/** The paragraphs of `span`, each trimmed of surrounding whitespace (empty ones dropped). */
-function paragraphs(state: EditorState, span: Span): Span[] {
+/** Blocks whose text can be styled; inline marks can't cross from one to the next. */
+const TEXT_BLOCKS = /^(Paragraph|ATXHeading[1-6]|SetextHeading[12]|TableCell)$/;
+
+/** The text of a block, without a heading's `#` marks or underline. */
+function blockText(node: SyntaxNode): Span {
+	const marks = node.getChildren('HeaderMark');
+	let { from, to } = node;
+	if (marks[0]?.from === node.from) from = marks[0].to;
+	const last = marks[marks.length - 1];
+	if (last && last.to === node.to && last.from > from) to = last.from;
+	return { from, to };
+}
+
+/**
+ * The parts of `span` inside each block of text it touches (paragraphs, headings, list items'
+ * text, table cells), trimmed of surrounding whitespace. Code and other raw blocks give none.
+ */
+function textBlocks(state: EditorState, span: Span): Span[] {
 	const parts: Span[] = [];
-	let at = span.from;
-	for (const part of state.sliceDoc(span.from, span.to).split(BLANK_LINE)) {
-		const from = at + (part.length - part.trimStart().length);
-		const to = at + part.trimEnd().length;
-		if (from < to) parts.push({ from, to });
-		at += part.length;
-		at += BLANK_LINE.exec(state.sliceDoc(at, span.to))?.[0].length ?? 0;
-	}
+	syntaxTree(state).iterate({
+		from: span.from,
+		to: span.to,
+		enter: ({ name, node }) => {
+			if (!TEXT_BLOCKS.test(name)) return;
+			const text = blockText(node);
+			const from = Math.max(text.from, span.from);
+			const to = Math.min(text.to, span.to);
+			const slice = state.sliceDoc(from, to);
+			const start = from + (slice.length - slice.trimStart().length);
+			const end = to - (slice.length - slice.trimEnd().length);
+			if (start < end) parts.push({ from: start, to: end });
+			return false;
+		}
+	});
 	return parts;
 }
 
@@ -127,7 +150,7 @@ function wrapChanges(
 ): { changes: ChangeSpec[]; parts: Span[] } {
 	const changes: ChangeSpec[] = [];
 	const parts: Span[] = [];
-	for (const paragraph of paragraphs(state, span)) {
+	for (const paragraph of textBlocks(state, span)) {
 		let { from, to } = paragraph;
 		for (const node of overlapping(state, paragraph, style)) {
 			const marks = outerMarks(node, style);
@@ -196,6 +219,8 @@ function toggleStyle(style: InlineStyle): StateCommand {
 
 			const { changes: specs, parts } = wrapChanges(state, span, style);
 			if (parts.length === 0) {
+				// Nothing to style here (code, say), unless only spaces were selected.
+				if (state.sliceDoc(span.from, span.to).trim()) return { range };
 				// Only spaces selected: an empty pair after them to type into.
 				const changes = { from: range.to, insert: mark + mark };
 				return { changes, range: EditorSelection.cursor(range.to + mark.length) };
@@ -230,7 +255,8 @@ export const insertLink: StateCommand = ({ state, dispatch }) => {
 	if (state.readOnly) return false;
 	const transaction = state.changeByRange((range) => {
 		const text = state.sliceDoc(range.from, range.to);
-		if (BLANK_LINE.test(text)) return { range };
+		// A link can't span blocks (paragraphs, list items, a heading and its text).
+		if (BLANK_LINE.test(text) || textBlocks(state, range).length > 1) return { range };
 		const isUrl = URL.test(text);
 		const insert = isUrl ? `[](${text})` : `[${text}]()`;
 		const cursor = range.from + (isUrl || range.empty ? 1 : text.length + 3);

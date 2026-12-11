@@ -119,6 +119,27 @@ Outside the block, the fences hide behind a header showing the language and, on 
 
 Inline `` `code` `` shows as a tinted pill with its backticks hidden until the cursor touches it.
 
+### Front matter
+
+YAML front matter at the top of a note shows as a compact **Properties** panel: one row per top-level key, with list values as chips. Click a property, or move the cursor in, and it becomes the raw YAML to edit; the header folds the panel to one line. Nothing inside it is read as Markdown (no tags, rules or headings), and the YAML is never rewritten.
+
+```md
+---
+title: Trip notes
+tags: [travel, japan]
+---
+```
+
+The editor only shows front matter; what the properties mean (titles, tags, sorting) is up to your app. `frontMatterRange(text)` finds the block, so you can parse just its YAML with the library of your choice:
+
+```ts
+import { frontMatterRange } from '@the-sumeet/sveltedown';
+import { parse } from 'yaml';
+
+const range = frontMatterRange(value);
+const properties = range ? parse(value.slice(range.content.from, range.content.to)) : {};
+```
+
 ### Quotes and callouts
 
 `>` quotes get a bar per level and an indent; the `>` marks are hidden until the cursor is on the line, and show in place over their bars, so the text never moves. Enter continues a quote, and Enter on an empty quoted line steps out a level (ending the quote at the top level). Quotes inside list items stay as written.
@@ -257,6 +278,8 @@ Set these CSS custom properties on the editor or any ancestor:
 | `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                                                                 |
 | `--sd-inline-code-bg`       | `rgba(175,184,193,0.2)`   | Inline code background                                                                                                                                               |
 | `--sd-highlight-bg`         | `#fff3a3`                 | `==Highlight==` background                                                                                                                                           |
+| `--sd-properties-bg`        | `#f6f8fa`                 | Front matter panel background                                                                                                                                        |
+| `--sd-properties-chip-bg`   | `#fff`                    | Front matter list chips                                                                                                                                              |
 | `--sd-tag-bg`               | `rgba(37,99,235,0.1)`     | Tag pill background                                                                                                                                                  |
 | `--sd-tag-color`            | `#1d4ed8`                 | Tag text colour                                                                                                                                                      |
 | `--sd-rule-color`           | `#d0d7de`                 | Horizontal rules                                                                                                                                                     |
