@@ -35,6 +35,7 @@ describe('mermaid diagrams', () => {
 		await expect.poll(() => svgText(container)).toContain('Beta');
 		expect(content(container).textContent).not.toContain('```');
 		expect(content(container).textContent).not.toContain('-->');
+		expect(container.querySelector('.cm-sd-code-header, .cm-sd-code-line')).toBeNull();
 	});
 
 	test('stay code without a loader', async () => {

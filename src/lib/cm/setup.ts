@@ -4,7 +4,9 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { blockNavigation } from './blocks.js';
-import { markdownHighlightStyle } from './highlight.js';
+import { codeBlocks } from './code/index.js';
+import { codeLanguage } from './code/languages.js';
+import { codeHighlightStyle, markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
 import { WikiLink } from './links/wikiLink.js';
 import { lists } from './lists/index.js';
@@ -13,8 +15,8 @@ import { tables } from './tables/index.js';
 import { baseTheme } from './theme.js';
 
 /**
- * The built-in extensions every editor gets: Markdown (with GFM) with live preview and
- * rendered tables, history, keymaps and the base theme. Line numbers and gutters are left out on purpose.
+ * The built-in extensions every editor gets: Markdown (with GFM) with live preview, rendered
+ * tables and highlighted code blocks, history, keymaps and the base theme. Line numbers and gutters are left out on purpose.
  */
 export function createExtensions(): Extension[] {
 	return [
@@ -22,12 +24,15 @@ export function createExtensions(): Extension[] {
 		drawSelection(),
 		dropCursor(),
 		EditorView.lineWrapping,
-		markdown({ base: markdownLanguage, extensions: [WikiLink] }),
+		// Code block languages load on demand, the first time a note uses one.
+		markdown({ base: markdownLanguage, codeLanguages: codeLanguage, extensions: [WikiLink] }),
 		syntaxHighlighting(markdownHighlightStyle),
+		syntaxHighlighting(codeHighlightStyle),
 		livePreview,
 		links,
 		tables,
 		lists,
+		codeBlocks,
 		blockNavigation,
 		// markdown() adds lang-markdown's own keymap (list and quote continuation on Enter).
 		keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),

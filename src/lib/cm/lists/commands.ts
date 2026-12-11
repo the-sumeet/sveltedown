@@ -10,7 +10,8 @@ import type {
 import type { SyntaxNode } from '@lezer/common';
 import { listLines, RAW_BLOCKS, type Task } from './model.js';
 
-const UNDO_STEP = { userEvent: 'input', annotations: isolateHistory.of('full') } as const;
+/** A command's edit as its own undo step. Shared with other commands, e.g. code fences. */
+export const UNDO_STEP = { userEvent: 'input', annotations: isolateHistory.of('full') } as const;
 
 function taskOnLine(state: EditorState, pos: number): Task | null {
 	const { from } = state.doc.lineAt(pos);

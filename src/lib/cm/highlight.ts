@@ -22,3 +22,31 @@ export const markdownHighlightStyle = HighlightStyle.define([
 	{ tag: [tags.link, tags.url], color: LINK_COLOR },
 	{ tag: tags.monospace, fontFamily: MONO_FONT }
 ]);
+
+/** A colour for code tokens, overridable as `--sd-code-<name>` (e.g. for a dark theme). */
+const token = (name: string, fallback: string) => `var(--sd-code-${name}, ${fallback})`;
+
+/** Syntax colours inside code blocks (GitHub's light palette by default). */
+export const codeHighlightStyle = HighlightStyle.define([
+	{ tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: token('keyword', '#cf222e') },
+	{ tag: [tags.string, tags.special(tags.string), tags.regexp], color: token('string', '#0a3069') },
+	{
+		tag: [tags.comment, tags.lineComment, tags.blockComment],
+		color: token('comment', '#6e7781'),
+		fontStyle: 'italic'
+	},
+	{ tag: [tags.number, tags.bool, tags.null, tags.atom], color: token('number', '#0550ae') },
+	{
+		tag: [
+			tags.function(tags.variableName),
+			tags.function(tags.propertyName),
+			tags.definition(tags.function(tags.variableName))
+		],
+		color: token('function', '#8250df')
+	},
+	{ tag: [tags.typeName, tags.className, tags.namespace], color: token('type', '#953800') },
+	{ tag: [tags.propertyName, tags.attributeName], color: token('property', '#0550ae') },
+	{ tag: [tags.tagName], color: token('tag', '#116329') },
+	{ tag: [tags.operator, tags.meta], color: token('operator', '#6e7781') },
+	{ tag: tags.invalid, color: token('invalid', '#82071e') }
+]);

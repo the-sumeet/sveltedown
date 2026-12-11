@@ -45,6 +45,26 @@ Click one to edit it; ⌘/Ctrl-click to open it. Select text and paste a URL to 
 
 Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${PICTURE})
 
+Inline \`code\` hides its backticks. Code blocks are highlighted, with a copy button on hover:
+
+\`\`\`ts
+function greet(name: string): string {
+  // Languages load the first time a note uses them
+  return \`Hello, \${name}!\`;
+}
+\`\`\`
+
+\`\`\`python
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+\`\`\`
+
+\`\`\`
+A block without a language stays plain.
+\`\`\`
+
+Type three backticks and a language, then Enter, to start a new block.
+
 Mermaid diagrams render in place. Click one to edit it with a live preview:
 
 \`\`\`mermaid
@@ -108,7 +128,8 @@ sequenceDiagram
 	}
 	.panes {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		/* minmax(0, …): a long unbreakable line (a data URL) must not widen a column. */
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 1rem;
 	}
 	.panes :global(.editor),
@@ -121,6 +142,7 @@ sequenceDiagram
 	pre {
 		margin: 0;
 		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 		background: #fafafa;
 	}
 </style>

@@ -17,7 +17,14 @@ const tablesTheme = EditorView.theme({
 		cursor: 'text'
 	},
 	'.cm-sd-table th': { backgroundColor: 'var(--sd-table-header-bg, #f9fafb)' },
-	'.cm-sd-table code': { fontFamily: MONO_FONT },
+	// Matches inline code in the text (see livePreview's INLINE_CODE_CLASS).
+	'.cm-sd-table code': {
+		fontFamily: MONO_FONT,
+		fontSize: '0.9em',
+		padding: '0.1em 0.3em',
+		borderRadius: '4px',
+		backgroundColor: 'var(--sd-inline-code-bg, rgba(175, 184, 193, 0.2))'
+	},
 	'.cm-sd-table a': { color: LINK_COLOR }
 });
 

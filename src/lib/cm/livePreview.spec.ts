@@ -132,6 +132,29 @@ describe('inline emphasis', () => {
 	});
 });
 
+describe('inline code', () => {
+	test('hides the backticks unless the cursor touches the code', () => {
+		expect(hiddenSlices('a `b` c', 0)).toEqual([
+			{ from: 2, text: '`' },
+			{ from: 4, text: '`' }
+		]);
+		expect(hiddenSlices('a `b` c', 3)).toEqual([]);
+	});
+
+	test('hides multi-backtick marks', () => {
+		expect(hiddenSlices('x ``a ` b`` y', 0).map((h) => h.text)).toEqual(['``', '``']);
+	});
+
+	test('tints only the code, not its backticks', () => {
+		const tinted: string[] = [];
+		eachDecoration('a `b` c', 0, true, (from, to, decoration) => {
+			if (decoration.spec.class === 'cm-sd-inline-code') tinted.push('a `b` c'.slice(from, to));
+		});
+
+		expect(tinted).toEqual(['b']);
+	});
+});
+
 describe('tables', () => {
 	test('leaves marks in top-level tables alone (the table widget renders them)', () => {
 		expect(hiddenSlices('| **a** |\n| - |\n| 1 |', 0, false)).toEqual([]);

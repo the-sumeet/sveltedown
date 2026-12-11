@@ -17,8 +17,13 @@ const HEADING = /^ATXHeading[1-6]$/;
 const INLINE_MARKS: Record<string, string> = {
 	StrongEmphasis: 'EmphasisMark',
 	Emphasis: 'EmphasisMark',
-	Strikethrough: 'StrikethroughMark'
+	Strikethrough: 'StrikethroughMark',
+	InlineCode: 'CodeMark'
 };
+
+/** Inline code is tinted between its backticks, whether they show or not. */
+export const INLINE_CODE_CLASS = 'cm-sd-inline-code';
+const inlineCode = Decoration.mark({ class: INLINE_CODE_CLASS });
 
 /**
  * A hidden mark is replaced (so the cursor and vertical motion treat it as one atomic
@@ -50,6 +55,12 @@ export const revealed = Decoration.mark({ class: REVEALED_CLASS });
 
 const livePreviewTheme = EditorView.theme({
 	[`.${HIDDEN_CLASS}`]: { display: 'none' },
+	[`.${INLINE_CODE_CLASS}`]: {
+		padding: '0.1em 0.3em',
+		borderRadius: '4px',
+		backgroundColor: 'var(--sd-inline-code-bg, rgba(175, 184, 193, 0.2))',
+		fontSize: '0.9em'
+	},
 	// Revealed syntax is muted, including what it contains (such as a link's URL).
 	[`.${REVEALED_CLASS}, .${REVEALED_CLASS} *`]: { color: 'var(--sd-mark-color, #9ca3af)' },
 	...fadeInOnMount(`.${REVEALED_CLASS}`)
@@ -111,6 +122,9 @@ export function buildDecorations(
 				} else if (name in INLINE_MARKS) {
 					marks = node.getChildren(INLINE_MARKS[name]);
 					isShown = isRevealed(node.from, node.to);
+				}
+				if (name === 'InlineCode' && marks.length === 2 && marks[0].to < marks[1].from) {
+					decorations.push(inlineCode.range(marks[0].to, marks[1].from));
 				}
 				marks.forEach(isShown ? reveal : hide);
 			}

@@ -22,6 +22,9 @@ export default defineConfig({
 	optimizeDeps: {
 		include: [
 			'mermaid',
+			'@codemirror/language-data',
+			'@codemirror/lang-javascript',
+			'@codemirror/lang-python',
 			'@codemirror/commands',
 			'@codemirror/lang-markdown',
 			'@codemirror/language',
@@ -39,7 +42,10 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						provider: playwright(),
-						instances: [{ browser: 'chromium', headless: true }]
+						instances: [{ browser: 'chromium', headless: true }],
+						// One file at a time: these tests click and type, and under the load of parallel
+						// files (Mermaid, lazily loaded languages) keystrokes and polls start to time out.
+						fileParallelism: false
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

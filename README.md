@@ -29,6 +29,8 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]` | in or next to the link        |
 | Lists         | `- item`, `1. item`                               | on the marker                 |
 | Tasks         | `- [ ] todo`, `- [x] done`                        | on the checkbox               |
+| Inline code   | `` `code` ``                                      | in or next to the code        |
+| Code blocks   | ` ```lang ` fences                                | in the block                  |
 | Diagrams      | ` ```mermaid ` code block                         | in the block (with a preview) |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
@@ -91,6 +93,14 @@ What opening means is up to your app:
 
 Without `openLink`, `http(s):`, `mailto:` and relative links open in a new tab, and wiki links do nothing. Links in rendered tables open the same way.
 
+### Code blocks
+
+Fenced and indented code blocks render as a box with syntax highlighting. Languages come from [`@codemirror/language-data`](https://github.com/codemirror/language-data), so common names and aliases (`js`, `ts`, `py`, `sh`, `rust`, …) work, and each language is only downloaded the first time a note uses it.
+
+Outside the block, the fences hide behind a header showing the language and, on hover, a copy button. Click the language to edit it. Inside the block the fences show, muted, on the same rows, so nothing moves. Typing ` ```lang ` and pressing Enter adds the closing fence and puts the cursor inside. Tab indents within code.
+
+Inline `` `code` `` shows as a tinted pill with its backticks hidden until the cursor touches it.
+
 ### Images
 
 `![alt](src "title")` renders the image right after its source. The source is hidden until the cursor touches it; the image stays put while you edit, so it never flickers or reloads. Obsidian's size suffix sets the size: `![cat|300](cat.png)` is 300px wide, `![cat|300x200](cat.png)` 300×200. An image that can't be loaded shows its alt text.
@@ -139,23 +149,28 @@ Without `loadMermaid`, mermaid blocks stay code. Diagrams render with Mermaid's 
 
 Set these CSS custom properties on the editor or any ancestor:
 
-| Property                    | Default                   | Controls                              |
-| --------------------------- | ------------------------- | ------------------------------------- |
-| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                             |
-| `--sd-font-size`            | `1rem`                    | Base font size                        |
-| `--sd-line-height`          | `1.6`                     | Line height                           |
-| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                      |
-| `--sd-padding-block`        | `1rem`                    | Space above and below the text        |
-| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks       |
-| `--sd-link-color`           | `#2563eb`                 | Link colour                           |
-| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                    |
-| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background               |
-| `--sd-image-radius`         | `4px`                     | Image corner radius                   |
-| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves     |
-| `--sd-list-indent`          | `1.5em`                   | Indentation per list level            |
-| `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox |
-| `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour              |
-| `--sd-error-color`          | `#dc2626`                 | Diagram error messages                |
+| Property                    | Default                   | Controls                                                                                                               |
+| --------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `--sd-font-family`          | `system-ui, sans-serif`   | Text font                                                                                                              |
+| `--sd-font-size`            | `1rem`                    | Base font size                                                                                                         |
+| `--sd-line-height`          | `1.6`                     | Line height                                                                                                            |
+| `--sd-font-mono`            | `ui-monospace, monospace` | Inline code font                                                                                                       |
+| `--sd-padding-block`        | `1rem`                    | Space above and below the text                                                                                         |
+| `--sd-mark-color`           | `#9ca3af`                 | Colour of revealed syntax marks                                                                                        |
+| `--sd-link-color`           | `#2563eb`                 | Link colour                                                                                                            |
+| `--sd-table-border`         | `#e5e7eb`                 | Table cell borders                                                                                                     |
+| `--sd-table-header-bg`      | `#f9fafb`                 | Table header background                                                                                                |
+| `--sd-image-radius`         | `4px`                     | Image corner radius                                                                                                    |
+| `--sd-image-placeholder-bg` | `#f3f4f6`                 | Box shown while an image resolves                                                                                      |
+| `--sd-list-indent`          | `1.5em`                   | Indentation per list level                                                                                             |
+| `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox                                                                                  |
+| `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour                                                                                               |
+| `--sd-error-color`          | `#dc2626`                 | Diagram error messages                                                                                                 |
+| `--sd-code-bg`              | `#f6f8fa`                 | Code block background                                                                                                  |
+| `--sd-code-radius`          | `6px`                     | Code block corner radius                                                                                               |
+| `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                   |
+| `--sd-inline-code-bg`       | `rgba(175,184,193,0.2)`   | Inline code background                                                                                                 |
+| `--sd-code-<token>`         | GitHub light palette      | Syntax colours: `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `tag`, `operator`, `invalid` |
 
 ### Props
 
