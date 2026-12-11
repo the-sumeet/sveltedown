@@ -1,5 +1,6 @@
 import type { EditorState } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
+import { isOpenClick, linkOpener } from '../links/open.js';
 import { cellContent, renderInline, type InlineNode } from './inline.js';
 import type { Alignment, TableModel } from './model.js';
 
@@ -65,8 +66,19 @@ export class TableWidget extends WidgetType {
 	}
 }
 
+/** Opens the link an open-click landed on, if any. */
+function openLinkIn(view: EditorView, event: MouseEvent): boolean {
+	const link = (event.target as Element).closest<HTMLElement>('a[data-target]');
+	if (!link) return false;
+	const { target = '', kind } = link.dataset;
+	event.preventDefault();
+	view.state.facet(linkOpener)(target, kind === 'wiki' ? 'wiki' : 'url');
+	return true;
+}
+
 /** Moves the cursor into the clicked cell's source, which reveals the table as raw Markdown. */
 function editCell(view: EditorView, wrapper: HTMLElement, event: MouseEvent) {
+	if (isOpenClick(event) && openLinkIn(view, event)) return;
 	const cell = (event.target as Element).closest<HTMLElement>('[data-offset]');
 	if (!cell) return;
 	event.preventDefault();

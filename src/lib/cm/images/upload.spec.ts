@@ -7,7 +7,8 @@ import {
 	imageMarkdown,
 	insertPlaceholders,
 	pendingUploads,
-	placeholderText
+	placeholderText,
+	usableSrc
 } from './upload.js';
 
 const withUploads = (doc: string, cursor: number) => markdownState(doc, cursor, [pendingUploads]);
@@ -35,6 +36,11 @@ describe('imageMarkdown', () => {
 
 	test('wraps a src containing spaces or parentheses in angle brackets', () => {
 		expect(imageMarkdown('a.png', 'img/my cat (1).png')).toBe('![a](<img/my cat (1).png>)');
+	});
+
+	test('escapes pipes, which would split a table cell or read as a size', () => {
+		expect(imageMarkdown('shot|2.png', 'a.png')).toBe('![shot\\|2](a.png)');
+		expect(placeholderText('a|[b].png')).toBe('![Uploading a\\|\\[b\\].png…]()');
 	});
 
 	test('escapes brackets in the alt text', () => {
@@ -68,6 +74,14 @@ describe('insertPlaceholders', () => {
 		);
 	});
 
+	test('moves images pasted on the delimiter row to below the table', () => {
+		const doc = '| a |\n| --- |\n| b |';
+
+		const { state } = start(withUploads(doc, doc.indexOf('-') + 1), ['a.png']);
+
+		expect(state.doc.toString()).toBe(`${doc}\n\n${placeholderText('a.png')}`);
+	});
+
 	test.each([
 		['start', 0],
 		['end', 11]
@@ -77,6 +91,19 @@ describe('insertPlaceholders', () => {
 		const { state } = start(withUploads(doc, 0), ['a.png'], pos);
 
 		expect(state.doc.toString()).toBe(`| a |\n| - |\n\n${placeholderText('a.png')}\n\nnext`);
+	});
+});
+
+describe('usableSrc', () => {
+	test.each([
+		['a string', 'img/a.png', 'img/a.png'],
+		['nothing', undefined, null],
+		['an empty string', '  ', null],
+		['a line break', 'a\nb.png', null],
+		['angle brackets', 'a<b>.png', null],
+		['a number', 42, null]
+	])('accepts %s only if it can be written as a destination', (_, value, expected) => {
+		expect(usableSrc(value)).toBe(expected);
 	});
 });
 

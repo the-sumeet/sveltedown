@@ -31,12 +31,27 @@ const HIDDEN_CLASS = 'cm-sd-hidden';
 const replaced = Decoration.replace({});
 const wrapped = Decoration.mark({ class: HIDDEN_CLASS, inclusive: true });
 
+/**
+ * Whether `[from, to)` is on one line. Plugin decorations may not replace line breaks, so
+ * syntax that spans lines (a multi-line link title, say) stays visible.
+ */
+export const isOnOneLine = (state: EditorState, from: number, to: number) =>
+	state.doc.lineAt(from).to >= to;
+
+/** The decorations that hide `[from, to)`. Shared with other previews, e.g. links. */
+export const hidden = (from: number, to: number): Range<Decoration>[] => [
+	wrapped.range(from, to),
+	replaced.range(from, to)
+];
+
 /** Revealed marks fade in rather than pop. Shared with other previews, e.g. image sources. */
 const REVEALED_CLASS = 'cm-sd-revealed';
 export const revealed = Decoration.mark({ class: REVEALED_CLASS });
 
 const livePreviewTheme = EditorView.theme({
 	[`.${HIDDEN_CLASS}`]: { display: 'none' },
+	// Revealed syntax is muted, including what it contains (such as a link's URL).
+	[`.${REVEALED_CLASS}, .${REVEALED_CLASS} *`]: { color: 'var(--sd-mark-color, #9ca3af)' },
 	...fadeInOnMount(`.${REVEALED_CLASS}`)
 });
 
@@ -76,8 +91,7 @@ export function buildDecorations(
 ): DecorationSet {
 	const decorations: Range<Decoration>[] = [];
 	const isRevealed = (from: number, to: number) => isFocused && touches(state, from, to);
-	const hide = ({ from, to }: Span) =>
-		decorations.push(wrapped.range(from, to), replaced.range(from, to));
+	const hide = ({ from, to }: Span) => decorations.push(...hidden(from, to));
 	const reveal = ({ from, to }: Span) => decorations.push(revealed.range(from, to));
 
 	for (const { from, to } of ranges) {

@@ -1,6 +1,6 @@
 import { isolateHistory } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
-import { finishUpload, insertPlaceholders, type ImageUploader } from './upload.js';
+import { finishUpload, insertPlaceholders, usableSrc, type ImageUploader } from './upload.js';
 
 const imageFiles = (data: DataTransfer | null) =>
 	[...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
@@ -29,10 +29,22 @@ function uploadFiles(view: EditorView, upload: ImageUploader, files: File[], pos
 	files.forEach((file, i) => {
 		Promise.resolve()
 			.then(() => upload(file))
-			.catch((error: unknown) => {
-				console.error(`sveltedown: uploading image "${file.name}" failed`, error);
-				return null;
-			})
+			.then(
+				(result) => {
+					const src = usableSrc(result);
+					if (src === null) {
+						console.error(
+							`sveltedown: uploadImage returned no usable src for "${file.name}"`,
+							result
+						);
+					}
+					return src;
+				},
+				(error: unknown) => {
+					console.error(`sveltedown: uploading image "${file.name}" failed`, error);
+					return null;
+				}
+			)
 			.then((src) => {
 				// The editor may have been destroyed while the file uploaded.
 				if (!view.dom.isConnected) return;

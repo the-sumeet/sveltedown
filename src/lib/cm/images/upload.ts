@@ -8,6 +8,7 @@ import {
 	type TransactionSpec
 } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
+import { markdownDestination } from '../url.js';
 
 /** Stores a pasted or dropped image and returns the src to write into the Markdown. */
 export type ImageUploader = (file: File) => Promise<string>;
@@ -41,15 +42,25 @@ export const pendingUploads = StateField.define<readonly PendingUpload[]>({
 	}
 });
 
-export const placeholderText = (name: string) => `![Uploading ${name}…]()`;
+/** Escapes what would end the alt text, split a table cell or read as a size suffix. */
+const escapeAlt = (text: string) => text.replace(/[[\]\\|]/g, '\\$&');
 
-const escapeAlt = (text: string) => text.replace(/[[\]\\]/g, '\\$&');
+export const placeholderText = (name: string) => `![Uploading ${escapeAlt(name)}…]()`;
+
+/**
+ * What an uploader returned, if it can be written as an image destination: a non-empty
+ * string without line breaks or angle brackets. Anything else counts as a failed upload.
+ */
+export function usableSrc(value: unknown): string | null {
+	if (typeof value !== 'string') return null;
+	const src = value.trim();
+	return src !== '' && !/[\r\n<>]/.test(src) ? src : null;
+}
 const withoutExtension = (name: string) => name.replace(/\.[^.]+$/, '');
-const destination = (src: string) => (/[\s()]/.test(src) ? `<${src}>` : src);
 
 /** The Markdown for an uploaded file: its name (without extension) as alt text. */
 export function imageMarkdown(name: string, src: string): string {
-	return `![${escapeAlt(withoutExtension(name))}](${destination(src)})`;
+	return `![${escapeAlt(withoutExtension(name))}](${markdownDestination(src)})`;
 }
 
 let lastId = 0;
@@ -77,14 +88,18 @@ function enclosingTable(state: EditorState, pos: number): SyntaxNode | null {
 
 /**
  * Where placeholders go without breaking the document. Inside a table cell they stay on the
- * row's line, separated by spaces. At the edge of a table row (where a drop onto a rendered
- * table lands) they would add a cell, so they go below the table instead.
+ * row's line, separated by spaces. At the edge of a row (where a drop onto a rendered table
+ * lands) they would add a cell, and on the delimiter row they would break it, so there they
+ * go below the table instead.
  */
 function placementAt(state: EditorState, pos: number): Placement {
 	const table = enclosingTable(state, pos);
 	if (!table) return { pos, prefix: '', separator: '\n' };
 	const line = state.doc.lineAt(pos);
-	if (pos > line.from && pos < line.to) return { pos, prefix: '', separator: ' ' };
+	const isDelimiterRow = line.number === state.doc.lineAt(table.from).number + 1;
+	if (!isDelimiterRow && pos > line.from && pos < line.to) {
+		return { pos, prefix: '', separator: ' ' };
+	}
 	return { pos: state.doc.lineAt(table.to).to, prefix: '\n\n', separator: '\n' };
 }
 

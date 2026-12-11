@@ -1,14 +1,23 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import { urlScheme } from '../url.js';
+import { linkParts, referenceDefinitions, type LinkKind } from '../links/target.js';
+import { safeHref } from '../url.js';
 import type { Cell } from './model.js';
 
 /** Rendered inline Markdown, as plain data so it can be built from state and tested without a DOM. */
 export type InlineNode =
 	| { type: 'text'; text: string }
 	| { type: 'strong' | 'em' | 'del' | 'code'; children: InlineNode[] }
-	| { type: 'link'; href: string | null; children: InlineNode[] };
+	| {
+			type: 'link';
+			/** For the `<a>`: set only for safe URLs. */
+			href: string | null;
+			/** What opening the link passes to the app, as for links outside tables. */
+			target: string;
+			kind: LinkKind;
+			children: InlineNode[];
+	  };
 
 const ELEMENTS: Record<string, 'strong' | 'em' | 'del' | 'code'> = {
 	StrongEmphasis: 'strong',
@@ -27,14 +36,6 @@ const MARKS = new Set([
 	'LinkLabel'
 ]);
 
-const SAFE_SCHEMES = new Set(['http', 'https', 'mailto']);
-
-/** The URL if it is safe to put in an `href`: relative, or http(s) or mailto. */
-export function safeHref(url: string): string | null {
-	const scheme = urlScheme(url);
-	return !scheme || SAFE_SCHEMES.has(scheme) ? url : null;
-}
-
 const text = (value: string): InlineNode => ({ type: 'text', text: value });
 
 /** Children of `parent` within `[from, to)`, with the text between them kept. */
@@ -51,10 +52,22 @@ function nodesIn(state: EditorState, parent: SyntaxNode, from: number, to: numbe
 	return nodes;
 }
 
-function urlLink(state: EditorState, url: SyntaxNode | null): InlineNode[] {
-	if (!url) return [];
-	const href = state.sliceDoc(url.from, url.to);
-	return [{ type: 'link', href: safeHref(href), children: [text(href)] }];
+const LINK_NODES = /^(Link|Autolink|URL|WikiLink)$/;
+
+/** A link, read the same way as outside tables; text that only looks like one stays text. */
+function linkNode(state: EditorState, node: SyntaxNode): InlineNode[] {
+	const link = linkParts(state, node, referenceDefinitions(state));
+	if (!link) return [text(state.sliceDoc(node.from, node.to))];
+	const { target, kind } = link;
+	return [
+		{
+			type: 'link',
+			href: kind === 'url' ? safeHref(target) : null,
+			target,
+			kind,
+			children: nodesIn(state, node, link.text.from, link.text.to)
+		}
+	];
 }
 
 /** The label between `[` and `]` of a link or image. */
@@ -69,14 +82,8 @@ function convert(state: EditorState, node: SyntaxNode): InlineNode[] {
 	if (name in ELEMENTS) {
 		return [{ type: ELEMENTS[name], children: nodesIn(state, node, node.from, node.to) }];
 	}
-	if (name === 'Link') {
-		const url = node.getChild('URL');
-		const href = url ? safeHref(state.sliceDoc(url.from, url.to)) : null;
-		return [{ type: 'link', href, children: label(state, node) }];
-	}
+	if (LINK_NODES.test(name)) return linkNode(state, node);
 	if (name === 'Image') return label(state, node);
-	if (name === 'URL') return urlLink(state, node);
-	if (name === 'Autolink') return urlLink(state, node.getChild('URL'));
 	if (name === 'Escape') return [text(state.sliceDoc(node.from + 1, node.to))];
 	return node.firstChild
 		? nodesIn(state, node, node.from, node.to)
@@ -100,6 +107,8 @@ export function renderInline(nodes: InlineNode[], parent: HTMLElement): void {
 		}
 		const element = document.createElement(node.type === 'link' ? 'a' : node.type);
 		if (node.type === 'link' && node.href) element.setAttribute('href', node.href);
+		if (node.type === 'link')
+			Object.assign(element.dataset, { target: node.target, kind: node.kind });
 		renderInline(node.children, element);
 		parent.append(element);
 	}

@@ -5,6 +5,7 @@
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
 	import { syncEditorFocus } from './cm/focus.js';
 	import { images } from './cm/images/index.js';
+	import { linkOpener } from './cm/links/open.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
 
@@ -15,12 +16,14 @@
 		class: className = '',
 		onchange,
 		resolveImageUrl,
-		uploadImage
+		uploadImage,
+		openLink
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
 	const placeholderCompartment = new Compartment();
 	const imagesCompartment = new Compartment();
+	const linksCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
 
@@ -30,6 +33,7 @@
 	];
 
 	const placeholderFor = (text: string): Extension => (text ? placeholderExtension(text) : []);
+	const openerFor = (open: typeof openLink): Extension => (open ? linkOpener.of(open) : []);
 
 	// Derived, so the extension (and its cache of resolved images) only changes with the props.
 	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
@@ -51,6 +55,7 @@
 					readonlyCompartment.of(readonlyExtension(readonly)),
 					placeholderCompartment.of(placeholderFor(placeholder)),
 					imagesCompartment.of(imagesExtension),
+					linksCompartment.of(openerFor(openLink)),
 					syncOut
 				]
 			})
@@ -84,6 +89,10 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: imagesCompartment.reconfigure(imagesExtension) });
+	});
+
+	$effect(() => {
+		view?.dispatch({ effects: linksCompartment.reconfigure(openerFor(openLink)) });
 	});
 </script>
 

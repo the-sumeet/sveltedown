@@ -66,6 +66,21 @@ test('forgets the oldest results beyond its limit', async () => {
 	expect(sources.settled(`${MAX_CACHED_SOURCES}.png`)).toBe(`${MAX_CACHED_SOURCES}.png`);
 });
 
+test('an entry evicted while resolving is not remembered when it settles', async () => {
+	let finishFirst: (url: string) => void = () => {};
+	const sources = createImageSources((src) =>
+		src === 'first.png' ? new Promise((resolve) => (finishFirst = resolve)) : src
+	);
+	const first = sources.resolve('first.png');
+	await Promise.resolve();
+
+	for (let i = 0; i < MAX_CACHED_SOURCES; i++) await sources.resolve(`${i}.png`);
+	finishFirst('/first.png');
+	await first;
+
+	expect(sources.settled('first.png')).toBeUndefined();
+});
+
 function fail(): never {
 	throw new Error('no such file');
 }

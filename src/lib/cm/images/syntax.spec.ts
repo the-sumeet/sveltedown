@@ -22,6 +22,10 @@ describe('readImage', () => {
 		});
 	});
 
+	test('decodes escapes and entities in the src', () => {
+		expect(imageIn('![a](my\\_img.png?a=1&amp;b=2)')?.src).toBe('my_img.png?a=1&b=2');
+	});
+
 	test('unwraps an angle-bracketed src', () => {
 		expect(imageIn('![a](<b c.png>)')?.src).toBe('b c.png');
 	});
@@ -44,7 +48,9 @@ describe('parseSize', () => {
 		['cat | 300x200', { alt: 'cat', width: 300, height: 200 }],
 		['|300', { alt: '', width: 300, height: null }],
 		['a|b', { alt: 'a|b', width: null, height: null }],
-		['plain', { alt: 'plain', width: null, height: null }]
+		['plain', { alt: 'plain', width: null, height: null }],
+		['shot\\|2', { alt: 'shot|2', width: null, height: null }],
+		['\\[draft\\]|300', { alt: '[draft]', width: 300, height: null }]
 	])('parses %j', (label, expected) => {
 		expect(parseSize(label)).toEqual(expected);
 	});

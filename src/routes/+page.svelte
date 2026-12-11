@@ -24,6 +24,12 @@ A **live-preview** Markdown editor built on *CodeMirror 6*. Text can be __bold__
 
 Click a cell to edit the table. Tab, Shift-Tab and Enter move between cells.
 
+Links show as their text: [CodeMirror](https://codemirror.net "Editor toolkit"), a [reference link][gfm],
+an autolink <https://svelte.dev>, a bare URL https://example.com and a wiki link to [[Another note|another note]].
+Click one to edit it; ⌘/Ctrl-click to open it. Select text and paste a URL to link it.
+
+[gfm]: https://github.github.com/gfm/
+
 ![A gradient](${PICTURE} "Images render after their source")
 
 Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${PICTURE})
@@ -32,6 +38,7 @@ Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${P
 	let value = $state(SAMPLE);
 	let readonly = $state(false);
 	let changes = $state(0);
+	let opened = $state('');
 </script>
 
 <main>
@@ -40,6 +47,7 @@ Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${P
 		<button onclick={() => (value = SAMPLE)}>Reset (external update)</button>
 		<button onclick={() => (value = '')}>Clear</button>
 		<span>User edits: {changes}</span>
+		<span>Opened: {opened || '–'}</span>
 	</div>
 
 	<div class="panes">
@@ -50,6 +58,7 @@ Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${P
 			class="editor"
 			onchange={() => changes++}
 			uploadImage={fileToDataUrl}
+			openLink={(target, kind) => (opened = `${kind}: ${target}`)}
 		/>
 		<pre>{value}</pre>
 	</div>

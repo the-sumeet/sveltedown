@@ -1,4 +1,6 @@
 import { WidgetType, type EditorView } from '@codemirror/view';
+import { isOpenClick, linkOpener } from '../links/open.js';
+import { linkAt } from '../links/target.js';
 import type { ImageSources } from './sources.js';
 import type { ImageSpec } from './syntax.js';
 
@@ -79,9 +81,19 @@ export class ImageWidget extends WidgetType {
 	}
 }
 
-/** Puts the cursor at the end of the image's source, which reveals it. */
+/**
+ * Puts the cursor at the end of the image's source, which reveals it. An open-click on a
+ * linked image (`[![badge](b.svg)](url)`) opens the link instead.
+ */
 function revealSource(view: EditorView, wrapper: HTMLElement, event: MouseEvent) {
 	event.preventDefault();
-	view.dispatch({ selection: { anchor: view.posAtDOM(wrapper) } });
+	const pos = view.posAtDOM(wrapper);
+	const link = isOpenClick(event) ? linkAt(view.state, pos) : null;
+	// The widget sits right after the image, so only a link around the image contains it.
+	if (link && link.from < pos && pos < link.to) {
+		view.state.facet(linkOpener)(link.target, link.kind);
+		return;
+	}
+	view.dispatch({ selection: { anchor: pos } });
 	view.focus();
 }

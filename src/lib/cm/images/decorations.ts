@@ -1,7 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Range } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
-import { revealed } from '../livePreview.js';
+import { isOnOneLine, revealed } from '../livePreview.js';
 import { previewPlugin } from '../previewPlugin.js';
 import { touches } from '../selection.js';
 import type { ImageSources } from './sources.js';
@@ -38,7 +38,10 @@ export function buildImageDecorations(
 				if (!image) return;
 
 				const isRevealed = isFocused && touches(state, image.from, image.to);
-				decorations.push((isRevealed ? revealed : hiddenSource).range(image.from, image.to));
+				if (isRevealed) decorations.push(revealed.range(image.from, image.to));
+				else if (isOnOneLine(state, image.from, image.to)) {
+					decorations.push(hiddenSource.range(image.from, image.to));
+				}
 				// While its source is being edited, an image shows only if its src is already
 				// resolved, so the partial URLs typed along the way are never requested.
 				if (isRevealed && sources.settled(image.src) === undefined) return;

@@ -20,12 +20,13 @@ A seamless live-preview Markdown editor for Svelte 5, built on CodeMirror 6.
 
 Syntax marks are hidden and the text is shown styled. Marks come back only for the element the cursor touches, and everything renders while the editor is unfocused. The document itself always stays plain Markdown.
 
-| Element       | Syntax                     | Marks show when the cursor is |
-| ------------- | -------------------------- | ----------------------------- |
-| Headings 1–6  | `# Title` … `###### Title` | on the heading line           |
-| Bold          | `**bold**`, `__bold__`     | in or next to the text        |
-| Italic        | `*italic*`, `_italic_`     | in or next to the text        |
-| Strikethrough | `~~gone~~`                 | in or next to the text        |
+| Element       | Syntax                                            | Marks show when the cursor is |
+| ------------- | ------------------------------------------------- | ----------------------------- |
+| Headings 1–6  | `# Title` … `###### Title`                        | on the heading line           |
+| Bold          | `**bold**`, `__bold__`                            | in or next to the text        |
+| Italic        | `*italic*`, `_italic_`                            | in or next to the text        |
+| Strikethrough | `~~gone~~`                                        | in or next to the text        |
+| Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]` | in or next to the link        |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
 
@@ -40,6 +41,37 @@ GFM tables render as a grid. Clicking a cell, or moving the cursor into the tabl
 | `Enter`     | Same column in the next row; adds a row after the last row, and on an empty last row leaves the table |
 
 These only move the cursor and never rewrite your table; an added row is a plain `|  |  |`, undoable on its own. Cells render bold, italic, strikethrough, code and links; only `http(s):`, `mailto:` and relative links get an `href`. Tables inside block quotes and lists stay as raw Markdown.
+
+### Links
+
+Links show as their text, underlined, with a tooltip naming the target. A click edits the link and reveals its syntax; ⌘-click (Ctrl-click on Windows and Linux) opens it. While ⌘/Ctrl is held, links show a pointer.
+
+| Syntax                                         | Shows      |
+| ---------------------------------------------- | ---------- |
+| `[text](url "title")`                          | text       |
+| `[text][ref]`, `[ref][]`, `[ref]` (if defined) | text       |
+| `<https://…>`, bare `https://…` and `www.…`    | the URL    |
+| `[[note]]`, `[[note#heading]]`                 | note       |
+| `[[note\|shown text]]`                         | shown text |
+
+`[x]` without a matching `[x]: url` definition stays plain text. Pasting a URL over selected text turns it into `[text](url)`.
+
+What opening means is up to your app:
+
+```svelte
+<MarkdownEditor
+	bind:value
+	openLink={(target, kind) => {
+		if (kind === 'wiki')
+			openNote(target); // [[note]]
+		else if (/^[a-z]+:/i.test(target))
+			openInBrowser(target); // https:, mailto:
+		else openNote(target); // relative paths such as other.md
+	}}
+/>
+```
+
+Without `openLink`, `http(s):`, `mailto:` and relative links open in a new tab, and wiki links do nothing. Links in rendered tables open the same way.
 
 ### Images
 
@@ -98,6 +130,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `onchange`        | `(value: string) => void`                                    | Called after each user edit (not for external updates).                     |
 | `resolveImageUrl` | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
 | `uploadImage`     | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
+| `openLink`        | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
 
 ## Development
 

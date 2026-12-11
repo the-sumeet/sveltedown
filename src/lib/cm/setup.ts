@@ -4,6 +4,8 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
 import { markdownHighlightStyle } from './highlight.js';
+import { links } from './links/index.js';
+import { WikiLink } from './links/wikiLink.js';
 import { livePreview } from './livePreview.js';
 import { tables } from './tables/index.js';
 import { baseTheme } from './theme.js';
@@ -18,9 +20,10 @@ export function createExtensions(): Extension[] {
 		drawSelection(),
 		dropCursor(),
 		EditorView.lineWrapping,
-		markdown({ base: markdownLanguage }),
+		markdown({ base: markdownLanguage, extensions: [WikiLink] }),
 		syntaxHighlighting(markdownHighlightStyle),
 		livePreview,
+		links,
 		tables,
 		keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
 		baseTheme

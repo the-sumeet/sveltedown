@@ -64,6 +64,10 @@ describe('buildImageDecorations', () => {
 		expect(resolver).not.toHaveBeenCalled();
 	});
 
+	test('shows the source of an image that spans a line break, with the image', () => {
+		expect(decorationsOf('x\n\n![multi\nline](a.png)', 0)).toEqual([{ kind: 'image', text: '' }]);
+	});
+
 	test('hides every source while unfocused', () => {
 		expect(decorationsOf(IMAGE, 4, false)[0].kind).toBe('hidden');
 	});

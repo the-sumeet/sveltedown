@@ -1,6 +1,6 @@
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import { urlScheme } from '../url.js';
+import { decodeDestination, decodeMarkdownText, urlScheme } from '../url.js';
 
 export interface ImageSize {
 	alt: string;
@@ -16,15 +16,19 @@ export interface ImageSpec extends ImageSize {
 	title: string | null;
 }
 
-/** Obsidian's size suffix on the alt text: `cat|300` or `cat|300x200`. */
-const SIZE_SUFFIX = /^(.*?)\s*\|\s*(\d+)(?:x(\d+))?$/;
+/** Obsidian's size suffix on the alt text: `cat|300` or `cat|300x200`. `\|` is not a suffix. */
+const SIZE_SUFFIX = /^(.*?)\s*(?<!\\)\|\s*(\d+)(?:x(\d+))?$/;
 
-/** Splits an Obsidian-style size suffix off an image's alt text. */
+/** Splits an Obsidian-style size suffix off an image's (raw) alt text and decodes the rest. */
 export function parseSize(label: string): ImageSize {
 	const match = SIZE_SUFFIX.exec(label);
-	if (!match) return { alt: label, width: null, height: null };
+	if (!match) return { alt: decodeMarkdownText(label), width: null, height: null };
 	const [, alt, width, height] = match;
-	return { alt, width: Number(width), height: height ? Number(height) : null };
+	return {
+		alt: decodeMarkdownText(alt),
+		width: Number(width),
+		height: height ? Number(height) : null
+	};
 }
 
 const SAFE_SCHEMES = new Set(['http', 'https', 'blob']);
@@ -41,14 +45,11 @@ export function safeImageSrc(src: string): string | null {
 	return isDataImage ? src : null;
 }
 
-const unwrapAngles = (url: string) =>
-	url.startsWith('<') && url.endsWith('>') ? url.slice(1, -1) : url;
-
 /** Reads an inline `Image` node. Images without a src (placeholders, references) return null. */
 export function readImage(state: EditorState, node: SyntaxNode): ImageSpec | null {
 	const url = node.getChild('URL');
 	if (!url) return null;
-	const src = unwrapAngles(state.sliceDoc(url.from, url.to));
+	const src = decodeDestination(state.sliceDoc(url.from, url.to));
 	if (!src) return null;
 
 	const [open, close] = node.getChildren('LinkMark');

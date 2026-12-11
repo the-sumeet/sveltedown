@@ -28,27 +28,30 @@ export function createImageSources(resolver: ImageResolver = safeImageSrc): Imag
 		settled.delete(oldest);
 	};
 
-	/** Resolves `src`; a failure is not remembered, so the next render tries again. */
-	const run = async (src: string): Promise<string | null> => {
+	/**
+	 * Resolves `src`; a failure is not remembered, so the next render tries again. Results
+	 * are only recorded while this run is still the cached one (it may have been evicted).
+	 */
+	const run = async (src: string, isCurrent: () => boolean): Promise<string | null> => {
 		try {
-			const url = await resolver(src);
-			settled.set(src, url);
+			// Always asynchronous, so even a resolver that throws right away settles later.
+			const url = await Promise.resolve().then(() => resolver(src));
+			if (isCurrent()) settled.set(src, url);
 			return url;
 		} catch (error) {
 			console.error(`sveltedown: could not resolve image "${src}"`, error);
-			pending.delete(src);
+			if (isCurrent()) pending.delete(src);
 			return null;
 		}
 	};
 
 	return {
 		resolve(src) {
-			let result = pending.get(src);
-			if (!result) {
-				result = run(src);
-				pending.set(src, result);
-				if (pending.size > MAX_CACHED_SOURCES) forgetOldest();
-			}
+			const cached = pending.get(src);
+			if (cached) return cached;
+			const result: Promise<string | null> = run(src, () => pending.get(src) === result);
+			pending.set(src, result);
+			if (pending.size > MAX_CACHED_SOURCES) forgetOldest();
 			return result;
 		},
 		settled: (src) => settled.get(src)
