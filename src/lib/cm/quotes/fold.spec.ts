@@ -84,6 +84,15 @@ describe('calloutFolds', () => {
 		expect(folded.selection.main.head).toBe(doc.indexOf('\n> Because'));
 	});
 
+	test('folding a folded callout the selection opened just moves the cursor out', () => {
+		const state = stateOf(DOC, DOC.indexOf('Because'));
+
+		const folded = state.update(foldToggle(state, DOC.indexOf('> [!faq]'))).state;
+		const elsewhere = folded.update({ selection: { anchor: 0 } }).state;
+
+		expect([foldedText(folded), foldedText(elsewhere)]).toEqual([[BODY], [BODY]]);
+	});
+
 	test('opens while the selection is inside the body', () => {
 		expect(foldedText(stateOf(DOC, DOC.indexOf('Because')))).toEqual([]);
 		expect(foldedText(stateOf(DOC, DOC.indexOf('Why?')))).toEqual([BODY]);

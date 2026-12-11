@@ -109,6 +109,18 @@ describe('callouts', () => {
 		expect(lastLines('x\n> [!faq]- Why?\n> Because.', 20)).toEqual(['line@3']);
 	});
 
+	test('show the fold toggle open while the selection has the body open', () => {
+		const doc = 'x\n> [!faq]- Why?\n> Because.';
+
+		expect(decorationsOf(doc, doc.indexOf('Because'))).toContain('fold(false)');
+	});
+
+	test('get no fold toggle without a body to fold', () => {
+		expect(
+			decorationsOf('x\n> [!faq]- Just a question', 0).some((l) => l.startsWith('fold('))
+		).toBe(false);
+	});
+
 	test('get a fold toggle when foldable, showing whether they are folded', () => {
 		expect(decorationsOf('x\n> [!faq]- Why?\n> Because.', 0)).toContain('fold(true)');
 		expect(decorationsOf('x\n> [!faq]+ Why?\n> Because.', 0)).toContain('fold(false)');

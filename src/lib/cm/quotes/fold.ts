@@ -79,12 +79,14 @@ export function isBodyHidden(state: EditorState, callout: Callout): boolean {
  */
 export function foldToggle(state: EditorState, start: number): TransactionSpec {
 	const callout = calloutsIn(state, start, start).find((c) => c.start === start);
-	const willFold = callout && !isFolded(state, callout);
-	const isInBody = callout?.body && touches(state, callout.body.from, callout.body.to);
-	return {
-		effects: toggleCalloutFold.of(start),
-		...(willFold && isInBody ? { selection: { anchor: callout.titleLine.to } } : {})
-	};
+	if (!callout?.body) return {};
+	// Go by what the reader sees: a body the selection opened looks open, so this folds it.
+	if (isBodyHidden(state, callout)) return { effects: toggleCalloutFold.of(start) };
+	const toTitle = touches(state, callout.body.from, callout.body.to)
+		? { selection: { anchor: callout.titleLine.to } }
+		: {};
+	// Already folded (the selection had it open): moving the cursor out is enough.
+	return isFolded(state, callout) ? toTitle : { effects: toggleCalloutFold.of(start), ...toTitle };
 }
 
 const foldedBody = Decoration.replace({ block: true });

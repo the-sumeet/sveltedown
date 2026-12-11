@@ -6,6 +6,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { blockNavigation } from './blocks.js';
 import { codeBlocks } from './code/index.js';
 import { codeLanguage } from './code/languages.js';
+import { formatting } from './format/index.js';
 import { codeHighlightStyle, markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
 import { WikiLink } from './links/wikiLink.js';
@@ -36,6 +37,7 @@ export function createExtensions(): Extension[] {
 		quotes,
 		codeBlocks,
 		blockNavigation,
+		formatting,
 		// markdown() adds lang-markdown's own keymap (list and quote continuation on Enter).
 		keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
 		baseTheme

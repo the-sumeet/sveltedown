@@ -206,3 +206,57 @@ describe('revealed marks', () => {
 		expect(revealedSlices('#\n\nbody', 0)).toEqual([]);
 	});
 });
+
+/** Replacing widgets as `Name:replaced text`. */
+function widgetsOf(doc: string, cursor: number, isFocused = true): string[] {
+	const found: { from: number; label: string }[] = [];
+	eachDecoration(doc, cursor, isFocused, (from, to, decoration) => {
+		const widget = decoration.spec.widget;
+		if (widget) found.push({ from, label: `${widget.constructor.name}:${doc.slice(from, to)}` });
+	});
+	return found.sort((a, b) => a.from - b.from).map(({ label }) => label);
+}
+
+describe('horizontal rules', () => {
+	test.each(['---', '***', '___', '- - -'])(
+		'draw %s as a rule while the cursor is elsewhere',
+		(rule) => {
+			const doc = `a\n\n${rule}\n\nb`;
+
+			expect(widgetsOf(doc, 0)).toEqual([`HorizontalRuleWidget:${rule}`]);
+		}
+	);
+
+	test('show the raw rule while the cursor is on it', () => {
+		const doc = 'a\n\n---\n\nb';
+
+		expect(widgetsOf(doc, 4)).toEqual([]);
+	});
+});
+
+describe('escapes and entities', () => {
+	test('hide an escape’s backslash until the cursor is on it', () => {
+		const doc = 'a \\*not italic\\* b';
+
+		expect(hiddenSlices(doc, 0).map((h) => h.text)).toEqual(['\\', '\\']);
+		expect(hiddenSlices(doc, 3).map((h) => h.text)).toEqual(['\\']);
+	});
+
+	test('show entities as their character until the cursor is on them', () => {
+		const doc = 'Tom &amp; Jerry &copy; &#x41;';
+
+		expect(widgetsOf(doc, 0)).toEqual([
+			'EntityWidget:&amp;',
+			'EntityWidget:&copy;',
+			'EntityWidget:&#x41;'
+		]);
+		expect(widgetsOf(doc, 6)).toEqual(['EntityWidget:&copy;', 'EntityWidget:&#x41;']);
+	});
+
+	test('leave code alone', () => {
+		const doc = 'x `&amp; \\*`';
+
+		expect(widgetsOf(doc, 0)).toEqual([]);
+		expect(hiddenSlices(doc, 0).map((h) => h.text)).toEqual(['`', '`']);
+	});
+});

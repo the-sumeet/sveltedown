@@ -90,6 +90,13 @@ describe('calloutsIn', () => {
 		});
 	});
 
+	test('reads a marker after more than one space', () => {
+		expect(calloutOf('>  [!NOTE] Two spaces\n> body')).toMatchObject({
+			marker: '[!NOTE]',
+			title: 'Two spaces'
+		});
+	});
+
 	test('has no body when the callout is only its title', () => {
 		expect(calloutOf('> [!tip]+ Just a title')?.body).toBeNull();
 	});

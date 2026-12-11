@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Range } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
+import { EntityWidget, HorizontalRuleWidget, RULE_CLASS } from './inlineWidgets.js';
 import { fadeInOnMount } from './motion.js';
 import { previewPlugin } from './previewPlugin.js';
 import { touches } from './selection.js';
@@ -20,6 +21,8 @@ const INLINE_MARKS: Record<string, string> = {
 	Strikethrough: 'StrikethroughMark',
 	InlineCode: 'CodeMark'
 };
+
+const rule = Decoration.replace({ widget: new HorizontalRuleWidget() });
 
 /** Inline code is tinted between its backticks, whether they show or not. */
 export const INLINE_CODE_CLASS = 'cm-sd-inline-code';
@@ -63,7 +66,15 @@ const livePreviewTheme = EditorView.theme({
 	},
 	// Revealed syntax is muted, including what it contains (such as a link's URL).
 	[`.${REVEALED_CLASS}, .${REVEALED_CLASS} *`]: { color: 'var(--sd-mark-color, #9ca3af)' },
-	...fadeInOnMount(`.${REVEALED_CLASS}`)
+	...fadeInOnMount(`.${REVEALED_CLASS}`),
+	// Inline-block across the line, so the rule keeps the line's height and the caret beside it.
+	[`.${RULE_CLASS}`]: {
+		display: 'inline-block',
+		width: '100%',
+		height: '0',
+		borderTop: '1px solid var(--sd-rule-color, #d0d7de)',
+		verticalAlign: 'middle'
+	}
 });
 
 const isSpace = (ch: string) => ch === ' ' || ch === '\t';
@@ -113,9 +124,24 @@ export function buildDecorations(
 				// Top-level tables render their cells themselves and show raw Markdown when touched,
 				// so their marks are left alone. Nested tables stay as text and are treated like it.
 				if (name === 'Table' && node.parent?.name === 'Document') return false;
+				if (name === 'HorizontalRule') {
+					if (!isRevealed(node.from, node.to)) decorations.push(rule.range(node.from, node.to));
+					return false;
+				}
+				if (name === 'Entity') {
+					if (!isRevealed(node.from, node.to)) {
+						const widget = new EntityWidget(state.sliceDoc(node.from, node.to));
+						decorations.push(Decoration.replace({ widget }).range(node.from, node.to));
+					}
+					return false;
+				}
 				let marks: Span[] = [];
 				let isShown = false;
-				if (HEADING.test(name)) {
+				if (name === 'Escape') {
+					// The backslash; the escaped character stays as text.
+					marks = [{ from: node.from, to: node.from + 1 }];
+					isShown = isRevealed(node.from, node.to);
+				} else if (HEADING.test(name)) {
 					const line = state.doc.lineAt(node.from);
 					marks = headingMarks(state, node);
 					isShown = isRevealed(line.from, line.to);

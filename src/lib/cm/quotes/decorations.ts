@@ -3,7 +3,7 @@ import { Decoration, type DecorationSet } from '@codemirror/view';
 import { hidden, revealed } from '../livePreview.js';
 import { previewPlugin } from '../previewPlugin.js';
 import { touches } from '../selection.js';
-import { isBodyHidden, isFolded } from './fold.js';
+import { isBodyHidden } from './fold.js';
 import { calloutsIn, quoteLines, type Callout, type Span } from './model.js';
 import { CalloutIconWidget, FoldWidget } from './widgets.js';
 
@@ -65,8 +65,9 @@ function titleDecorations(
 		);
 	}
 	if (title) decorations.push(titleText.range(titleStart, titleStart + title.length));
-	if (callout.fold) {
-		const widget = new FoldWidget(callout.start, isFolded(state, callout));
+	// Only with a body to fold; the chevron shows what's on screen.
+	if (callout.fold && callout.body) {
+		const widget = new FoldWidget(callout.start, isBodyHidden(state, callout));
 		decorations.push(Decoration.widget({ widget, side: 1 }).range(titleLine.to));
 	}
 	return decorations;

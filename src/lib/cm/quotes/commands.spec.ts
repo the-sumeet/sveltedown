@@ -18,6 +18,11 @@ describe('exitQuote', () => {
 		expect(run(exitQuote, doc, doc.length)).toEqual({ handled: true, doc: '> a\n\n', cursor: 5 });
 	});
 
+	test('clears a quote that is only its marker, without adding a line', () => {
+		expect(run(exitQuote, '> ', 2)).toEqual({ handled: true, doc: '', cursor: 0 });
+		expect(run(exitQuote, 'a\n\n> ', 5)).toEqual({ handled: true, doc: 'a\n\n', cursor: 3 });
+	});
+
 	test('steps out one level from an empty nested line', () => {
 		const doc = '> > a\n> > ';
 

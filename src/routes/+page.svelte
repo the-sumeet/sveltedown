@@ -65,6 +65,12 @@ A block without a language stays plain.
 
 Type three backticks and a language, then Enter, to start a new block.
 
+Rules split sections:
+
+---
+
+Escapes and entities show as text: \\*not italic\\*, Tom &amp; Jerry &copy; 2026. Select a word and press ⌘B, ⌘I, ⌘⇧X, ⌘E or ⌘K.
+
 > Quotes get a bar per level. Click a line to see its \`>\` marks; nothing moves.
 >
 > > Nested quotes stack their bars.

@@ -38,7 +38,7 @@ export interface Callout {
 }
 
 /** `[!type]`, a fold sign, then an optional title: the start of a callout's first line. */
-const CALLOUT_MARKER = /^\[!([^\]\s]+)\]([+-]?)(?:[ \t]+(.*?))?[ \t]*$/;
+const CALLOUT_MARKER = /^([ \t]*)\[!([^\]\s]+)\]([+-]?)(?:[ \t]+(.*?))?[ \t]*$/;
 const SPACE = /^[ \t]*$/;
 
 /**
@@ -130,13 +130,14 @@ function calloutOf(state: EditorState, quote: SyntaxNode): Callout | null {
 
 	const match = CALLOUT_MARKER.exec(state.doc.sliceString(line.prefix.to, titleLine.to));
 	if (!match) return null;
-	const [, type, fold, title] = match;
-	const markerEnd = line.prefix.to + type.length + 3 + fold.length;
+	const [, spaces, type, fold, title] = match;
+	const markerFrom = line.prefix.to + spaces.length;
+	const markerEnd = markerFrom + type.length + 3 + fold.length;
 	return {
 		start: quote.from,
 		depth: quotes.length,
 		titleLine: { from: titleLine.from, to: titleLine.to },
-		marker: { from: line.prefix.to, to: markerEnd },
+		marker: { from: markerFrom, to: markerEnd },
 		kind: calloutKind(type),
 		label: calloutLabel(type),
 		title: title?.trim() || null,

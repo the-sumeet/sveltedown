@@ -23,6 +23,9 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Element       | Syntax                                            | Marks show when the cursor is |
 | ------------- | ------------------------------------------------- | ----------------------------- |
 | Headings 1–6  | `# Title` … `###### Title`                        | on the heading line           |
+| Rules         | `---`, `***`, `___`                               | on the rule                   |
+| Escapes       | `\*not italic\*`                                  | in or next to the escape      |
+| Entities      | `&amp;`, `&copy;`, `&#x41;`                       | in or next to the entity      |
 | Bold          | `**bold**`, `__bold__`                            | in or next to the text        |
 | Italic        | `*italic*`, `_italic_`                            | in or next to the text        |
 | Strikethrough | `~~gone~~`                                        | in or next to the text        |
@@ -34,6 +37,18 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Diagrams      | ` ```mermaid ` code block                         | in the block (with a preview) |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
+
+### Formatting shortcuts
+
+| Shortcut | Does                                                               |
+| -------- | ------------------------------------------------------------------ |
+| ⌘B       | Bold                                                               |
+| ⌘I       | Italic                                                             |
+| ⌘⇧X      | Strikethrough                                                      |
+| ⌘E       | Inline code                                                        |
+| ⌘K       | Link: `[text](…)` for selected text, `[…](url)` for a selected URL |
+
+Ctrl instead of ⌘ on Windows and Linux. Each works on every selection, and toggles: inside bold text (or with it selected), ⌘B takes the bold off.
 
 ### Tables
 

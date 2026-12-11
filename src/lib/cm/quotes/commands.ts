@@ -31,7 +31,9 @@ export const exitQuote: StateCommand = ({ state, dispatch }) => {
 	if (!quote || quote.to > line.to) return false;
 
 	const outer = state.sliceDoc(line.from, last.from);
-	const insert = `${outer.trimEnd()}\n${outer}`;
+	// A separator only after quoted text; a quote that is just this line simply goes.
+	const isFirstLine = quote.from >= line.from;
+	const insert = isFirstLine ? outer : `${outer.trimEnd()}\n${outer}`;
 	dispatch(
 		state.update({
 			changes: { from: line.from, to: line.to, insert },
