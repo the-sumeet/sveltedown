@@ -3,7 +3,8 @@ import { EditorView, keymap } from '@codemirror/view';
 import { editorFocus } from '../focus.js';
 import { fadeInOnMount } from '../motion.js';
 import { LINK_COLOR, MONO_FONT } from '../theme.js';
-import { enterTableAbove, enterTableBelow, nextCell, nextRow, previousCell } from './commands.js';
+import { blockPreviews } from '../blocks.js';
+import { nextCell, nextRow, previousCell, topLevelTables } from './commands.js';
 import { tableDecorations } from './decorations.js';
 
 const tablesTheme = EditorView.theme({
@@ -22,8 +23,8 @@ const tablesTheme = EditorView.theme({
 
 /**
  * GFM tables render as a grid until the cursor enters them, then show as raw Markdown.
- * In a raw table, Tab / Shift-Tab / Enter move between cells (adding a row past the end), and
- * the up and down arrows enter a rendered table instead of skipping over it.
+ * In a raw table, Tab / Shift-Tab / Enter move between cells (adding a row past the end). The
+ * up and down arrows enter a rendered table (see `blockNavigation`).
  */
 export const tables = [
 	editorFocus,
@@ -31,10 +32,9 @@ export const tables = [
 	Prec.high(
 		keymap.of([
 			{ key: 'Tab', run: nextCell, shift: previousCell },
-			{ key: 'Enter', run: nextRow },
-			{ key: 'ArrowDown', run: enterTableBelow },
-			{ key: 'ArrowUp', run: enterTableAbove }
+			{ key: 'Enter', run: nextRow }
 		])
 	),
+	blockPreviews.of(topLevelTables),
 	tablesTheme
 ];

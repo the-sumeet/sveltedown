@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { undo } from '@codemirror/commands';
-import { EditorState, type StateCommand } from '@codemirror/state';
+import { EditorSelection, EditorState, type StateCommand } from '@codemirror/state';
 import { markdownState } from '../../../tests/markdownState.js';
 import { exitList, indentListItem, outdentListItem, toggleTask, toggleTasks } from './commands.js';
 
@@ -36,6 +36,17 @@ describe('toggleTask', () => {
 });
 
 describe('toggleTasks (Mod-Enter)', () => {
+	test('toggles a task once when several cursors are on its line', () => {
+		let state = markdownState('- [ ] buy milk', 0, [EditorState.allowMultipleSelections.of(true)]);
+		state = state.update({
+			selection: EditorSelection.create([EditorSelection.cursor(8), EditorSelection.cursor(12)])
+		}).state;
+
+		toggleTasks({ state, dispatch: (tr) => (state = tr.state) });
+
+		expect(state.doc.toString()).toBe('- [x] buy milk');
+	});
+
 	test('toggles the task on the cursor line, leaving the cursor', () => {
 		expect(run(toggleTasks, '- [ ] a\n- [ ] b', 9)).toMatchObject({
 			handled: true,

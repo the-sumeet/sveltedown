@@ -29,6 +29,7 @@ Syntax marks are hidden and the text is shown styled. Marks come back only for t
 | Links         | `[text](url)`, `[text][ref]`, `<url>`, `[[note]]` | in or next to the link        |
 | Lists         | `- item`, `1. item`                               | on the marker                 |
 | Tasks         | `- [ ] todo`, `- [x] done`                        | on the checkbox               |
+| Diagrams      | ` ```mermaid ` code block                         | in the block (with a preview) |
 
 Revealed marks fade in rather than pop. The caret glides between positions. All motion is turned off when the system asks for reduced motion.
 
@@ -118,6 +119,22 @@ The editor doesn't decide where images live. Two props hand that to your app:
 - **`resolveImageUrl(src)`** maps the src written in the Markdown to a URL the browser can load: a file route, an `asset://` URL, a `blob:` URL. It may be async, and returning `null` skips the image. Each src is resolved once and cached; if your resolver throws, the image is tried again the next time it renders. While you edit an image's source, a new src isn't loaded until the cursor leaves it. Without it, only relative, `http(s):`, `blob:` and `data:image/` sources load; `javascript:`, `file:` and other schemes never do. Whatever your resolver returns is trusted.
 - **`uploadImage(file)`** receives pasted or dropped image files and returns the src to write. A `![Uploading name…]()` placeholder shows while it runs and is replaced by `![name](src)`. One undo removes the finished image. If it rejects, the placeholder is removed and the error is logged, so show your own error UI from inside it. Text copied from spreadsheets and word processors still pastes as text, and images pasted into a table stay in their cell. Without it, pasted and dropped images are ignored.
 
+### Diagrams
+
+` ```mermaid ` code blocks render as [Mermaid](https://mermaid.js.org) diagrams, the same convention GitHub, GitLab and Obsidian use. Click a diagram (or arrow into it) to edit its source; the diagram stays below it and re-renders when you pause typing. While the source is invalid, the last good diagram stays up with the error under it.
+
+Mermaid is large, so it's an optional peer dependency that you install and load yourself. It's only downloaded the first time a note shows a diagram:
+
+```sh
+npm install mermaid
+```
+
+```svelte
+<MarkdownEditor bind:value loadMermaid={() => import('mermaid')} />
+```
+
+Without `loadMermaid`, mermaid blocks stay code. Diagrams render with Mermaid's `strict` security level, which sanitises labels and drops click handlers and `javascript:` links; a diagram's `%%{init}%%` can't loosen it. Each diagram is rendered once and cached by its source.
+
 ### Styling
 
 Set these CSS custom properties on the editor or any ancestor:
@@ -138,6 +155,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `--sd-list-indent`          | `1.5em`                   | Indentation per list level            |
 | `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox |
 | `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour              |
+| `--sd-error-color`          | `#dc2626`                 | Diagram error messages                |
 
 ### Props
 
@@ -151,6 +169,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `resolveImageUrl` | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
 | `uploadImage`     | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
 | `openLink`        | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
+| `loadMermaid`     | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
 
 ## Development
 

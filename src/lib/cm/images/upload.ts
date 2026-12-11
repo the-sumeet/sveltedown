@@ -73,34 +73,45 @@ interface Placement {
 	separator: string;
 }
 
-function enclosingTable(state: EditorState, pos: number): SyntaxNode | null {
+function enclosing(state: EditorState, pos: number, name: string): SyntaxNode | null {
 	for (const side of [1, -1] as const) {
 		for (
 			let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
 			node;
 			node = node.parent
 		) {
-			if (node.name === 'Table') return node;
+			if (node.name === name) return node;
 		}
 	}
 	return null;
 }
 
+/** Below `block`, as its own paragraph. */
+const below = (state: EditorState, block: SyntaxNode): Placement => ({
+	pos: state.doc.lineAt(block.to).to,
+	prefix: '\n\n',
+	separator: '\n'
+});
+
 /**
  * Where placeholders go without breaking the document. Inside a table cell they stay on the
  * row's line, separated by spaces. At the edge of a row (where a drop onto a rendered table
  * lands) they would add a cell, and on the delimiter row they would break it, so there they
- * go below the table instead.
+ * go below the table instead. Likewise on a code fence's line (where a drop onto a rendered
+ * diagram lands), which they would stop being a fence.
  */
 function placementAt(state: EditorState, pos: number): Placement {
-	const table = enclosingTable(state, pos);
-	if (!table) return { pos, prefix: '', separator: '\n' };
+	const code = enclosing(state, pos, 'FencedCode');
 	const line = state.doc.lineAt(pos);
+	if (code && (line.from <= code.from || line.to >= code.to)) return below(state, code);
+
+	const table = enclosing(state, pos, 'Table');
+	if (!table) return { pos, prefix: '', separator: '\n' };
 	const isDelimiterRow = line.number === state.doc.lineAt(table.from).number + 1;
 	if (!isDelimiterRow && pos > line.from && pos < line.to) {
 		return { pos, prefix: '', separator: ' ' };
 	}
-	return { pos: state.doc.lineAt(table.to).to, prefix: '\n\n', separator: '\n' };
+	return below(state, table);
 }
 
 /**

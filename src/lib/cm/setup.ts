@@ -3,6 +3,7 @@ import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { blockNavigation } from './blocks.js';
 import { markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
 import { WikiLink } from './links/wikiLink.js';
@@ -27,6 +28,7 @@ export function createExtensions(): Extension[] {
 		links,
 		tables,
 		lists,
+		blockNavigation,
 		// markdown() adds lang-markdown's own keymap (list and quote continuation on Enter).
 		keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
 		baseTheme

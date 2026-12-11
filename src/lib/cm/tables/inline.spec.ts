@@ -43,6 +43,12 @@ describe('cellContent', () => {
 		]);
 	});
 
+	test('an aliased wiki link shows its alias, with the escaped pipe kept out of the target', () => {
+		expect(contentOf('[[Note\\|Alias]]')).toEqual([
+			{ type: 'link', href: null, target: 'Note', kind: 'wiki', children: [text('Alias')] }
+		]);
+	});
+
 	test('entity references are decoded', () => {
 		expect(contentOf('x &amp; y')).toEqual([text('x '), text('&'), text(' y')]);
 	});

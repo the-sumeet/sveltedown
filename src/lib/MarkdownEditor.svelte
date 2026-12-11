@@ -6,6 +6,7 @@
 	import { syncEditorFocus } from './cm/focus.js';
 	import { images } from './cm/images/index.js';
 	import { linkOpener } from './cm/links/open.js';
+	import { mermaid } from './cm/mermaid/index.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
 
@@ -17,13 +18,15 @@
 		onchange,
 		resolveImageUrl,
 		uploadImage,
-		openLink
+		openLink,
+		loadMermaid
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
 	const placeholderCompartment = new Compartment();
 	const imagesCompartment = new Compartment();
 	const linksCompartment = new Compartment();
+	const mermaidCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
 
@@ -37,6 +40,8 @@
 
 	// Derived, so the extension (and its cache of resolved images) only changes with the props.
 	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
+	// Likewise, the diagram cache lives as long as the loader.
+	const mermaidExtension = $derived(mermaid(loadMermaid));
 
 	// Only edits made in the editor reach here: an external `value` replaces the whole state.
 	const syncOut = EditorView.updateListener.of((update) => {
@@ -56,6 +61,7 @@
 					placeholderCompartment.of(placeholderFor(placeholder)),
 					imagesCompartment.of(imagesExtension),
 					linksCompartment.of(openerFor(openLink)),
+					mermaidCompartment.of(mermaidExtension),
 					syncOut
 				]
 			})
@@ -93,6 +99,10 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: linksCompartment.reconfigure(openerFor(openLink)) });
+	});
+
+	$effect(() => {
+		view?.dispatch({ effects: mermaidCompartment.reconfigure(mermaidExtension) });
 	});
 </script>
 

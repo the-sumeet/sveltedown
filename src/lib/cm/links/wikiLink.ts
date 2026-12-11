@@ -15,19 +15,22 @@ function wikiLink(cx: InlineContext, pos: number): Element | null {
 	if (content.includes('\n') || content.includes('[')) return null;
 
 	const pipeAt = content.indexOf(ALIAS_SEPARATOR);
-	const targetTo = pipeAt < 0 ? contentTo : contentFrom + pipeAt;
+	// In a table the pipe must be escaped (`[[note\|alias]]`); the backslash isn't the target's.
+	const separatorFrom = pipeAt > 0 && content[pipeAt - 1] === '\\' ? pipeAt - 1 : pipeAt;
+	const targetTo = pipeAt < 0 ? contentTo : contentFrom + separatorFrom;
+	const aliasFrom = contentFrom + pipeAt + 1;
 	if (cx.slice(contentFrom, targetTo).trim() === '') return null;
 
 	// An empty alias is no alias: `[[note|]]` shows `note`.
-	const hasAlias = pipeAt >= 0 && cx.slice(targetTo + 1, contentTo).trim() !== '';
+	const hasAlias = pipeAt >= 0 && cx.slice(aliasFrom, contentTo).trim() !== '';
 	const children = [
 		cx.elt('WikiLinkMark', pos, contentFrom),
 		cx.elt('WikiLinkTarget', contentFrom, targetTo)
 	];
 	if (hasAlias) {
 		children.push(
-			cx.elt('WikiLinkMark', targetTo, targetTo + 1),
-			cx.elt('WikiLinkAlias', targetTo + 1, contentTo)
+			cx.elt('WikiLinkMark', targetTo, aliasFrom),
+			cx.elt('WikiLinkAlias', aliasFrom, contentTo)
 		);
 	}
 	const closeFrom = hasAlias ? contentTo : targetTo;

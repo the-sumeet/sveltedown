@@ -35,9 +35,11 @@ export function toggleTask(state: EditorState, pos: number): TransactionSpec | n
  */
 export const toggleTasks: StateCommand = ({ state, dispatch }) => {
 	if (state.readOnly) return false;
-	const tasks = state.selection.ranges.flatMap((range) =>
+	const allTasks = state.selection.ranges.flatMap((range) =>
 		listLines(state, range.from, range.to).flatMap((line) => line.item?.task ?? [])
 	);
+	// Several cursors on one line must flip its task once, not insert the change twice.
+	const tasks = [...new Map(allTasks.map((task) => [task.marker.from, task])).values()];
 	if (tasks.length === 0) return false;
 	const checked = tasks.some((task) => !task.checked);
 	dispatch(state.update({ changes: tasks.map((task) => setTask(task, checked)), ...UNDO_STEP }));

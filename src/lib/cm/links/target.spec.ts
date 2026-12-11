@@ -80,6 +80,14 @@ describe('linkAt', () => {
 		});
 	});
 
+	test('reads an aliased wiki link in a table, where its pipe is escaped', () => {
+		expect(linkOn('| [[Note\\|Alias]] |\n| - |', 'Alias')).toEqual({
+			target: 'Note',
+			kind: 'wiki',
+			text: 'Alias'
+		});
+	});
+
 	test.each([
 		['an undefined reference', 'see [x] here', 'x'],
 		['a link without a destination', '[text]()', 'text'],

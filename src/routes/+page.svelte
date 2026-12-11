@@ -44,6 +44,23 @@ Click one to edit it; ⌘/Ctrl-click to open it. Select text and paste a URL to 
 ![A gradient](${PICTURE} "Images render after their source")
 
 Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${PICTURE})
+
+Mermaid diagrams render in place. Click one to edit it with a live preview:
+
+\`\`\`mermaid
+flowchart LR
+  Write[Write Markdown] --> Preview{Looks right?}
+  Preview -- yes --> Done[Ship it]
+  Preview -- no --> Write
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+  participant You
+  participant Editor
+  You->>Editor: type
+  Editor-->>You: live preview
+\`\`\`
 `;
 
 	let value = $state(SAMPLE);
@@ -70,6 +87,7 @@ Paste or drop an image to embed it, or size one Obsidian-style: ![small|120](${P
 			onchange={() => changes++}
 			uploadImage={fileToDataUrl}
 			openLink={(target, kind) => (opened = `${kind}: ${target}`)}
+			loadMermaid={() => import('mermaid')}
 		/>
 		<pre>{value}</pre>
 	</div>

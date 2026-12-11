@@ -1,7 +1,6 @@
 import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, StateCommand } from '@codemirror/state';
-import type { Command } from '@codemirror/view';
 import { readTable, type TableModel } from './model.js';
 
 interface CellPosition {
@@ -20,23 +19,21 @@ function columnCount(table: TableModel): number {
 	return Math.max(table.alignments.length, ...table.rows.map((row) => row.length));
 }
 
-/** The first top-level table that satisfies `predicate`. */
-function findTable(
-	state: EditorState,
-	predicate: (table: TableModel) => boolean
-): TableModel | null {
+/** The document's top-level tables (the ones that render as a grid). */
+export function topLevelTables(state: EditorState): TableModel[] {
+	const tables: TableModel[] = [];
 	for (let node = syntaxTree(state).topNode.firstChild; node; node = node.nextSibling) {
 		const table = node.name === 'Table' ? readTable(state, node) : null;
-		if (table && predicate(table)) return table;
+		if (table) tables.push(table);
 	}
-	return null;
+	return tables;
 }
 
 /** The top-level table whose lines contain the main cursor, unless the editor is read-only. */
 function editableTableAtCursor(state: EditorState): TableModel | null {
 	if (state.readOnly) return null;
 	const { head } = state.selection.main;
-	return findTable(state, (table) => table.from <= head && head <= table.to);
+	return topLevelTables(state).find((table) => table.from <= head && head <= table.to) ?? null;
 }
 
 function cellAtCursor(state: EditorState, table: TableModel): CellPosition {
@@ -126,26 +123,3 @@ export const nextRow: StateCommand = (target) => {
 	);
 	return true;
 };
-
-/**
- * ArrowUp / ArrowDown: CodeMirror's vertical motion jumps over block widgets, so a rendered
- * table could never be entered from the keyboard. When the motion would cross one, stop at
- * the table's edge row instead, which reveals it.
- */
-function enterTableVertically(forward: boolean): Command {
-	return (view) => {
-		const { main } = view.state.selection;
-		if (!main.empty) return false;
-		const target = view.moveVertically(main, forward).head;
-		const [low, high] = forward ? [main.head, target] : [target, main.head];
-		const crossed = findTable(view.state, (table) => low < table.from && table.to < high);
-		if (!crossed) return false;
-
-		const anchor = forward ? crossed.from : view.state.doc.lineAt(crossed.to).from;
-		view.dispatch({ selection: { anchor }, scrollIntoView: true, userEvent: 'select' });
-		return true;
-	};
-}
-
-export const enterTableBelow = enterTableVertically(true);
-export const enterTableAbove = enterTableVertically(false);

@@ -50,7 +50,13 @@
 		}
 	},
 	"peerDependencies": {
-		"svelte": "^5.40.0"
+		"svelte": "^5.40.0",
+		"mermaid": ">=11"
+	},
+	"peerDependenciesMeta": {
+		"mermaid": {
+			"optional": true
+		}
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -64,6 +70,7 @@
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.19.0",
 		"globals": "^17.6.0",
+		"mermaid": "^12.4.1",
 		"playwright": "^1.60.0",
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",

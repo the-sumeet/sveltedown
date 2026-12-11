@@ -4,4 +4,5 @@ export type { ImageResolver } from './cm/images/sources.js';
 export type { ImageUploader } from './cm/images/upload.js';
 export type { LinkOpener } from './cm/links/open.js';
 export type { LinkKind } from './cm/links/target.js';
+export type { MermaidApi, MermaidLoader } from './cm/mermaid/renderer.js';
 export type { MarkdownEditorProps } from './types.js';

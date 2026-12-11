@@ -92,6 +92,22 @@ describe('insertPlaceholders', () => {
 
 		expect(state.doc.toString()).toBe(`| a |\n| - |\n\n${placeholderText('a.png')}\n\nnext`);
 	});
+
+	test.each([
+		['opening fence', 0],
+		['closing fence', 23]
+	])(
+		'moves images dropped on the %s of a code block (a rendered diagram) to below it',
+		(_, pos) => {
+			const doc = '```mermaid\ngraph TD\n```\n\nnext';
+
+			const { state } = start(withUploads(doc, 0), ['a.png'], pos);
+
+			expect(state.doc.toString()).toBe(
+				`\`\`\`mermaid\ngraph TD\n\`\`\`\n\n${placeholderText('a.png')}\n\nnext`
+			);
+		}
+	);
 });
 
 describe('usableSrc', () => {

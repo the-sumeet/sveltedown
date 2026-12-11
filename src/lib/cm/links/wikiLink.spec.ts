@@ -35,6 +35,17 @@ describe('WikiLink', () => {
 		]);
 	});
 
+	test('reads an escaped pipe as the alias separator, as Obsidian does in tables', () => {
+		expect(wikiNodes('[[Note\\|Alias]]')).toEqual([
+			'WikiLink"[[Note\\\\|Alias]]"',
+			'WikiLinkMark"[["',
+			'WikiLinkTarget"Note"',
+			'WikiLinkMark"\\\\|"',
+			'WikiLinkAlias"Alias"',
+			'WikiLinkMark"]]"'
+		]);
+	});
+
 	test('treats an empty alias as no alias', () => {
 		expect(wikiNodes('[[note|]]')).toEqual([
 			'WikiLink"[[note|]]"',

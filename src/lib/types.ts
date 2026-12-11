@@ -1,6 +1,7 @@
 import type { ImageResolver } from './cm/images/sources.js';
 import type { ImageUploader } from './cm/images/upload.js';
 import type { LinkOpener } from './cm/links/open.js';
+import type { MermaidLoader } from './cm/mermaid/renderer.js';
 
 export interface MarkdownEditorProps {
 	/** The Markdown source. Bindable. */
@@ -29,4 +30,10 @@ export interface MarkdownEditorProps {
 	 * `url` otherwise. Without it, safe URLs open in a new tab and wiki links do nothing.
 	 */
 	openLink?: LinkOpener;
+	/**
+	 * Loads Mermaid to render ```mermaid code blocks as diagrams, e.g.
+	 * `() => import('mermaid')` (install `mermaid` yourself). Called once, when the first
+	 * diagram shows. Without it, diagrams stay code.
+	 */
+	loadMermaid?: MermaidLoader;
 }

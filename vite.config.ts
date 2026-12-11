@@ -21,6 +21,7 @@ export default defineConfig({
 	// Pre-bundle up front so browser tests are not reloaded mid-run when Vite discovers them.
 	optimizeDeps: {
 		include: [
+			'mermaid',
 			'@codemirror/commands',
 			'@codemirror/lang-markdown',
 			'@codemirror/language',
