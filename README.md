@@ -145,6 +145,41 @@ npm install mermaid
 
 Without `loadMermaid`, mermaid blocks stay code. Diagrams render with Mermaid's `strict` security level, which sanitises labels and drops click handlers and `javascript:` links; a diagram's `%%{init}%%` can't loosen it. Each diagram is rendered once and cached by its source.
 
+### Drawings
+
+Drawings are [Excalidraw](https://excalidraw.com) sketches saved as SVG images with the scene embedded, so a note just holds `![Drawing](sketch.excalidraw.svg)`. The file shows as an image anywhere (GitHub, other editors, a browser), and it opens again for editing here, on excalidraw.com, or in Obsidian's Excalidraw plugin.
+
+Hover a drawing and click **Edit** to open it full screen. **Done** (or ⌘/Ctrl-S) saves it if it changed; **Discard** closes without saving. To start a new one, call `insertDrawing()`: once it's saved with something on it, the image goes in at the cursor.
+
+The editor runs Excalidraw (a React component) from a separate entry point, so the core never loads React. Install the optional peers and load it lazily; it's only downloaded when a drawing is opened:
+
+```sh
+npm install react react-dom @excalidraw/excalidraw
+```
+
+```svelte
+<script lang="ts">
+	let editor: MarkdownEditor;
+</script>
+
+<MarkdownEditor
+	bind:this={editor}
+	bind:value
+	{resolveImageUrl}
+	loadDrawingEditor={() => import('@the-sumeet/sveltedown/drawings')}
+	saveDrawing={(src, svg) => writeFile(src, svg)}
+	newDrawingSrc={() => `attachments/drawing-${Date.now()}.excalidraw.svg`}
+/>
+<button onclick={() => editor.insertDrawing()}>New drawing</button>
+```
+
+- Images whose src ends in `.excalidraw.svg` are drawings. They are editable only when both `loadDrawingEditor` and `saveDrawing` are set and the editor isn't read-only; otherwise they are plain images.
+- To open a drawing, the editor fetches its resolved URL (from `resolveImageUrl`), so that URL has to be readable with `fetch`.
+- `saveDrawing(src, svg)` writes the file. If it throws, the drawing stays open with the error, so nothing is lost.
+- With Vite, add `resolve: { dedupe: ['react', 'react-dom'] }` so Excalidraw gets a single copy of React.
+- Excalidraw loads its fonts from a CDN unless `window.EXCALIDRAW_ASSET_PATH` is set. For an offline app, copy `node_modules/@excalidraw/excalidraw/dist/prod/fonts` into your static assets and set the path to the folder that contains `fonts/` before opening a drawing.
+- Excalidraw follows `prefers-color-scheme`. The overlay can be themed with `--sd-drawing-bg`, `--sd-drawing-color` and `--sd-drawing-z-index`.
+
 ### Styling
 
 Set these CSS custom properties on the editor or any ancestor:
@@ -165,7 +200,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `--sd-list-indent`          | `1.5em`                   | Indentation per list level                                                                                             |
 | `--sd-list-marker-width`    | `1.5em`                   | Width of a bullet, number or checkbox                                                                                  |
 | `--sd-list-guide`           | `#e5e7eb`                 | Indentation guide colour                                                                                               |
-| `--sd-error-color`          | `#dc2626`                 | Diagram error messages                                                                                                 |
+| `--sd-error-color`          | `#dc2626`                 | Diagram and drawing error messages                                                                                     |
 | `--sd-code-bg`              | `#f6f8fa`                 | Code block background                                                                                                  |
 | `--sd-code-radius`          | `6px`                     | Code block corner radius                                                                                               |
 | `--sd-code-font-size`       | `0.9em`                   | Code block font size                                                                                                   |
@@ -174,17 +209,22 @@ Set these CSS custom properties on the editor or any ancestor:
 
 ### Props
 
-| Prop              | Type                                                         | Description                                                                 |
-| ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `value`           | `string` (bindable)                                          | The Markdown source.                                                        |
-| `placeholder`     | `string`                                                     | Shown while the document is empty.                                          |
-| `readonly`        | `boolean`                                                    | Prevents edits.                                                             |
-| `class`           | `string`                                                     | Class on the wrapper element.                                               |
-| `onchange`        | `(value: string) => void`                                    | Called after each user edit (not for external updates).                     |
-| `resolveImageUrl` | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
-| `uploadImage`     | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
-| `openLink`        | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
-| `loadMermaid`     | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
+| Prop                | Type                                                         | Description                                                                 |
+| ------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `value`             | `string` (bindable)                                          | The Markdown source.                                                        |
+| `placeholder`       | `string`                                                     | Shown while the document is empty.                                          |
+| `readonly`          | `boolean`                                                    | Prevents edits.                                                             |
+| `class`             | `string`                                                     | Class on the wrapper element.                                               |
+| `onchange`          | `(value: string) => void`                                    | Called after each user edit (not for external updates).                     |
+| `resolveImageUrl`   | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
+| `uploadImage`       | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
+| `openLink`          | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
+| `loadMermaid`       | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
+| `loadDrawingEditor` | `() => Promise<DrawingEditorModule>`                         | Loads the drawing editor. See [Drawings](#drawings).                        |
+| `saveDrawing`       | `(src: string, svg: string) => Promise<void>`                | Writes a drawing's SVG. See [Drawings](#drawings).                          |
+| `newDrawingSrc`     | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.     |
+
+Methods (through `bind:this`): `insertDrawing()` opens the drawing editor on a new drawing.
 
 ## Development
 

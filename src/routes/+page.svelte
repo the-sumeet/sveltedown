@@ -81,12 +81,37 @@ sequenceDiagram
   You->>Editor: type
   Editor-->>You: live preview
 \`\`\`
+
+Drawings are SVG images with the Excalidraw scene inside. Hover one and click Edit, or press New drawing:
+
+![A sketch](/sample.excalidraw.svg)
 `;
 
 	let value = $state(SAMPLE);
 	let readonly = $state(false);
 	let changes = $state(0);
 	let opened = $state('');
+	let editor = $state<ReturnType<typeof MarkdownEditor>>();
+	let lastSaved = $state('');
+
+	// Excalidraw's fonts from the package (served by Vite in dev), not its CDN.
+	if (typeof window !== 'undefined') {
+		Object.assign(window, {
+			EXCALIDRAW_ASSET_PATH: '/node_modules/@excalidraw/excalidraw/dist/prod/'
+		});
+	}
+
+	/** Drawings saved in this session, kept in memory in place of files. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read on demand, never rendered
+	const savedDrawings = new Map<string, string>();
+	const saveDrawing = async (src: string, svg: string) => {
+		savedDrawings.set(src, svg);
+		lastSaved = `${src} (${(svg.length / 1024).toFixed(1)} kB)`;
+	};
+	const resolveImageUrl = (src: string) => {
+		const svg = savedDrawings.get(src);
+		return svg ? `data:image/svg+xml,${encodeURIComponent(svg)}` : src;
+	};
 </script>
 
 <main>
@@ -95,11 +120,14 @@ sequenceDiagram
 		<button onclick={() => (value = SAMPLE)}>Reset (external update)</button>
 		<button onclick={() => (value = '')}>Clear</button>
 		<span>User edits: {changes}</span>
+		<button onclick={() => editor?.insertDrawing()}>New drawing</button>
 		<span>Opened: {opened || '–'}</span>
+		<span>Saved: {lastSaved || '–'}</span>
 	</div>
 
 	<div class="panes">
 		<MarkdownEditor
+			bind:this={editor}
 			bind:value
 			{readonly}
 			placeholder="Start writing…"
@@ -108,6 +136,9 @@ sequenceDiagram
 			uploadImage={fileToDataUrl}
 			openLink={(target, kind) => (opened = `${kind}: ${target}`)}
 			loadMermaid={() => import('mermaid')}
+			{resolveImageUrl}
+			loadDrawingEditor={() => import('#lib/drawings/index.js')}
+			{saveDrawing}
 		/>
 		<pre>{value}</pre>
 	</div>

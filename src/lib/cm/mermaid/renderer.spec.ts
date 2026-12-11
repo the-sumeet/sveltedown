@@ -91,13 +91,33 @@ describe('createRenderer', () => {
 		expect(first).not.toBe(second);
 	});
 
-	test('reports a failure to load Mermaid on every diagram, and logs it once', async () => {
+	test('reports a failure to load Mermaid on every waiting diagram, and logs it once', async () => {
 		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const renderer = createRenderer(() => Promise.reject(new Error('offline')));
 
-		expect(await renderer.render('graph A')).toEqual({ error: 'Could not load Mermaid' });
-		expect(await renderer.render('graph B')).toEqual({ error: 'Could not load Mermaid' });
+		const diagrams = await Promise.all([renderer.render('graph A'), renderer.render('graph B')]);
+
+		expect(diagrams).toEqual([
+			{ error: 'Could not load Mermaid' },
+			{ error: 'Could not load Mermaid' }
+		]);
 		expect(log).toHaveBeenCalledTimes(1);
+	});
+
+	test('tries loading Mermaid again after a failure, without remembering the failure', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { api } = fakeMermaid();
+		const load = vi
+			.fn<MermaidLoader>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue({ default: api });
+		const renderer = createRenderer(load);
+		await renderer.render('graph A');
+
+		const retried = await renderer.render('graph A');
+
+		expect(retried).toEqual({ svg: expect.stringContaining('graph A') });
+		expect(load).toHaveBeenCalledTimes(2);
 	});
 
 	test.each([

@@ -47,24 +47,43 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js"
+		},
+		"./drawings": {
+			"types": "./dist/drawings/index.d.ts",
+			"default": "./dist/drawings/index.js"
 		}
 	},
 	"peerDependencies": {
 		"mermaid": ">=11",
-		"svelte": "^5.40.0"
+		"svelte": "^5.40.0",
+		"react": ">=18",
+		"react-dom": ">=18",
+		"@excalidraw/excalidraw": ">=0.18"
 	},
 	"peerDependenciesMeta": {
 		"mermaid": {
+			"optional": true
+		},
+		"react": {
+			"optional": true
+		},
+		"react-dom": {
+			"optional": true
+		},
+		"@excalidraw/excalidraw": {
 			"optional": true
 		}
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@excalidraw/excalidraw": "^0.18.1",
 		"@sveltejs/adapter-auto": "^8.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/package": "^2.5.8",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@types/node": "^24",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
 		"@vitest/browser-playwright": "^4.1.8",
 		"eslint": "^10.4.1",
 		"eslint-config-prettier": "^10.1.8",
@@ -75,6 +94,8 @@
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",
 		"publint": "^0.3.21",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
 		"svelte": "^5.57.1",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",

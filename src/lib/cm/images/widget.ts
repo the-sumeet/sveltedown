@@ -1,12 +1,23 @@
 import { WidgetType, type EditorView } from '@codemirror/view';
 import { isOpenClick, linkOpener } from '../links/open.js';
 import { linkAt } from '../links/target.js';
+import type { DrawingOpener } from '../drawings/state.js';
 import type { ImageSources } from './sources.js';
 import type { ImageSpec } from './syntax.js';
 
 export const IMAGE_CLASS = 'cm-sd-image';
 export const LOADING_CLASS = 'cm-sd-image-loading';
 export const BROKEN_CLASS = 'cm-sd-image-broken';
+export const DRAWING_CLASS = 'cm-sd-drawing';
+export const EDIT_DRAWING_CLASS = 'cm-sd-drawing-edit';
+
+/** What a drawing image needs beyond an image: how to open it, and its URL once re-saved. */
+export interface DrawingInfo {
+	/** Opens the drawing for editing, or null when it can't be edited here. */
+	open: DrawingOpener | null;
+	/** Where the drawing was last saved to, shown instead of resolving its src again. */
+	override: string | null;
+}
 
 type ImageAttributes = Omit<ImageSpec, 'from' | 'to'>;
 
@@ -16,7 +27,9 @@ export class ImageWidget extends WidgetType {
 
 	constructor(
 		{ from: _from, to: _to, ...image }: ImageSpec,
-		private readonly sources: ImageSources
+		private readonly sources: ImageSources,
+		/** Set for drawings (`.excalidraw.svg`), which can be opened for editing. */
+		readonly drawing: DrawingInfo | null = null
 	) {
 		super();
 		this.image = image;
@@ -26,7 +39,10 @@ export class ImageWidget extends WidgetType {
 	eq(other: ImageWidget): boolean {
 		const keys = Object.keys(this.image) as (keyof ImageAttributes)[];
 		return (
-			other.sources === this.sources && keys.every((key) => other.image[key] === this.image[key])
+			other.sources === this.sources &&
+			keys.every((key) => other.image[key] === this.image[key]) &&
+			other.drawing?.open === this.drawing?.open &&
+			other.drawing?.override === this.drawing?.override
 		);
 	}
 
@@ -39,8 +55,11 @@ export class ImageWidget extends WidgetType {
 			wrapper.classList.remove(LOADING_CLASS);
 			if (url) wrapper.replaceChildren(this.renderImage(view, wrapper, url));
 			else this.showBroken(wrapper);
+			this.addEditButton(wrapper);
 		};
-		const settled = this.sources.settled(this.image.src);
+		// Not double-click: the first click reveals the source, which moves the image away.
+		if (this.drawing?.open) wrapper.classList.add(DRAWING_CLASS);
+		const settled = this.drawing?.override ?? this.sources.settled(this.image.src);
 		if (settled !== undefined) {
 			show(settled);
 		} else {
@@ -68,10 +87,29 @@ export class ImageWidget extends WidgetType {
 		img.addEventListener('load', () => view.requestMeasure());
 		img.addEventListener('error', () => {
 			this.showBroken(wrapper);
+			this.addEditButton(wrapper);
 			view.requestMeasure();
 		});
 		img.src = url;
 		return img;
+	}
+
+	/** An editable drawing gets an Edit button, shown on hover. */
+	private addEditButton(wrapper: HTMLElement) {
+		const open = this.drawing?.open;
+		if (!open) return;
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.className = EDIT_DRAWING_CLASS;
+		button.textContent = 'Edit';
+		button.setAttribute('aria-label', 'Edit drawing');
+		button.addEventListener('mousedown', (event) => {
+			// Not a click on the image, which would reveal its source.
+			event.preventDefault();
+			event.stopPropagation();
+		});
+		button.addEventListener('click', () => open(this.image.src));
+		wrapper.append(button);
 	}
 
 	/** A missing, blocked or failed image shows its alt text (or src) instead. */

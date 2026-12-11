@@ -5,18 +5,46 @@ import { imagePreview } from './decorations.js';
 import { uploadHandlers } from './handlers.js';
 import { createImageSources, type ImageResolver } from './sources.js';
 import { pendingUploads, type ImageUploader } from './upload.js';
-import { BROKEN_CLASS, IMAGE_CLASS, LOADING_CLASS } from './widget.js';
+import {
+	BROKEN_CLASS,
+	DRAWING_CLASS,
+	EDIT_DRAWING_CLASS,
+	IMAGE_CLASS,
+	LOADING_CLASS
+} from './widget.js';
 
 export interface ImageOptions {
 	resolveImageUrl?: ImageResolver;
 	uploadImage?: ImageUploader;
 }
 
+const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
+const imageFadeIn = fadeInOnMount(`.${IMAGE_CLASS} img`);
+
 const RADIUS = 'var(--sd-image-radius, 4px)';
 
 const imagesTheme = EditorView.theme({
 	// Padding, not margins: CodeMirror's height map doesn't see margins.
 	[`.${IMAGE_CLASS}`]: { display: 'inline-block', maxWidth: '100%', verticalAlign: 'bottom' },
+	[`.${DRAWING_CLASS}`]: { position: 'relative' },
+	[`.${EDIT_DRAWING_CLASS}`]: {
+		position: 'absolute',
+		top: '0.75em',
+		right: '0.5em',
+		padding: '0.2em 0.6em',
+		border: '1px solid var(--sd-table-border, #e5e7eb)',
+		borderRadius: '4px',
+		background: 'var(--sd-drawing-button-bg, #fff)',
+		color: 'inherit',
+		font: '0.8em var(--sd-font-family, system-ui, sans-serif)',
+		cursor: 'pointer',
+		opacity: '0',
+		transition: 'opacity 120ms ease-out'
+	},
+	[`.${DRAWING_CLASS}:hover .${EDIT_DRAWING_CLASS}, .${EDIT_DRAWING_CLASS}:focus-visible`]: {
+		opacity: '1'
+	},
+
 	[`.${IMAGE_CLASS} img`]: {
 		display: 'block',
 		maxWidth: '100%',
@@ -24,7 +52,11 @@ const imagesTheme = EditorView.theme({
 		paddingBlock: '0.25em',
 		borderRadius: RADIUS
 	},
-	...fadeInOnMount(`.${IMAGE_CLASS} img`),
+	...imageFadeIn,
+	[REDUCED_MOTION]: {
+		...imageFadeIn[REDUCED_MOTION],
+		[`.${EDIT_DRAWING_CLASS}`]: { transition: 'none' }
+	},
 	[`.${LOADING_CLASS}`]: {
 		width: '8em',
 		height: '4.5em',

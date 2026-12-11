@@ -42,6 +42,8 @@ function removeLeftovers(id: string) {
  */
 export function createRenderer(load: MermaidLoader): MermaidRenderer {
 	let mermaid: Promise<MermaidApi | null> | null = null;
+	/** Whether the last load failed: the next diagram asked for tries again. */
+	let hasLoadFailed = false;
 	let queue: Promise<unknown> = Promise.resolve();
 	const pending = new Map<string, Promise<Diagram>>();
 	const settled = new Map<string, Diagram>();
@@ -56,6 +58,7 @@ export function createRenderer(load: MermaidLoader): MermaidRenderer {
 				return api;
 			} catch (error) {
 				console.error('sveltedown: could not load Mermaid', error);
+				hasLoadFailed = true;
 				return null;
 			}
 		})());
@@ -81,6 +84,10 @@ export function createRenderer(load: MermaidLoader): MermaidRenderer {
 
 	return {
 		render(source) {
+			if (hasLoadFailed) {
+				hasLoadFailed = false;
+				mermaid = null;
+			}
 			const cached = pending.get(source);
 			if (cached) return cached;
 			const result = queue.then(() => draw(source));
@@ -88,7 +95,10 @@ export function createRenderer(load: MermaidLoader): MermaidRenderer {
 			pending.set(source, result);
 			if (pending.size > MAX_CACHED_DIAGRAMS) forgetOldest();
 			void result.then((diagram) => {
-				if (pending.get(source) === result) settled.set(source, diagram);
+				if (pending.get(source) !== result) return;
+				// A failed load isn't the diagram's fault: render it again next time.
+				if (diagram === LOAD_ERROR) pending.delete(source);
+				else settled.set(source, diagram);
 			});
 			return result;
 		},

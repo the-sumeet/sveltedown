@@ -3,7 +3,16 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { Compartment, EditorState, type Extension } from '@codemirror/state';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
+	import DrawingOverlay from './DrawingOverlay.svelte';
+	import type { DrawingEditorModule } from './cm/drawings/editor.js';
+	import {
+		availableDrawingSrc,
+		defaultDrawingSrc,
+		insertDrawingMarkdown
+	} from './cm/drawings/model.js';
+	import { drawingEditing, drawingOverrides, drawingSaved } from './cm/drawings/state.js';
 	import { syncEditorFocus } from './cm/focus.js';
+	import { safeImageSrc } from './cm/images/syntax.js';
 	import { images } from './cm/images/index.js';
 	import { linkOpener } from './cm/links/open.js';
 	import { mermaid } from './cm/mermaid/index.js';
@@ -19,7 +28,10 @@
 		resolveImageUrl,
 		uploadImage,
 		openLink,
-		loadMermaid
+		loadMermaid,
+		loadDrawingEditor,
+		saveDrawing,
+		newDrawingSrc
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
@@ -27,6 +39,7 @@
 	const imagesCompartment = new Compartment();
 	const linksCompartment = new Compartment();
 	const mermaidCompartment = new Compartment();
+	const drawingsCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
 
@@ -42,6 +55,72 @@
 	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
 	// Likewise, the diagram cache lives as long as the loader.
 	const mermaidExtension = $derived(mermaid(loadMermaid));
+
+	// Drawings: editable when the app can load the editor and save what it makes.
+	let drawing = $state<{ src: string; isNew: boolean } | null>(null);
+	let drawingModule: Promise<DrawingEditorModule> | null = null;
+	/** Blob URLs of saved drawings, freed when replaced or when the editor goes away. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never rendered
+	const drawingUrls = new Set<string>();
+	const canEditDrawings = $derived(!!loadDrawingEditor && !!saveDrawing);
+	/** Opens a drawing, unless one is open already: its overlay saves to where it came from. */
+	const openDrawing = (src: string, isNew = false) => {
+		drawing ??= { src, isNew };
+	};
+	const drawingsFor = (isEnabled: boolean): Extension =>
+		isEnabled ? drawingEditing.of(openDrawing) : [];
+
+	/** Opens the drawing editor on a new drawing, inserted at the cursor once saved. */
+	export async function insertDrawing(): Promise<void> {
+		if (!canEditDrawings || readonly || drawing) return;
+		const src = (await newDrawingSrc?.()) ?? unusedDefaultSrc();
+		openDrawing(src, true);
+	}
+
+	/** The default src for now, numbered if this note or this session already has it. */
+	function unusedDefaultSrc() {
+		const text = view?.state.doc.toString() ?? '';
+		const saved = view?.state.field(drawingOverrides);
+		return availableDrawingSrc(
+			defaultDrawingSrc(new Date()),
+			(src) => text.includes(src) || !!saved?.has(src)
+		);
+	}
+
+	async function loadDrawing(src: string, isNew: boolean) {
+		drawingModule ??= loadDrawingEditor!().catch((error: unknown) => {
+			drawingModule = null; // Let the next attempt try again.
+			throw error;
+		});
+		const module = await drawingModule;
+		if (isNew) return { module };
+		const url =
+			view?.state.field(drawingOverrides).get(src) ??
+			(await (resolveImageUrl ?? safeImageSrc)(src));
+		if (!url) throw new Error(`${src} can't be loaded`);
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`${src} could not be read (${response.status})`);
+		return { module, svg: await response.text() };
+	}
+
+	async function saveDrawingAs(src: string, isNew: boolean, svg: string) {
+		if (view?.state.readOnly) throw new Error('the note is read-only');
+		await saveDrawing!(src, svg);
+		if (!view) return;
+		const previous = view.state.field(drawingOverrides).get(src);
+		const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+		drawingUrls.add(url);
+		view.dispatch({
+			effects: drawingSaved.of({ src, url }),
+			...(isNew ? insertDrawingMarkdown(view.state, src) : {})
+		});
+		if (previous && drawingUrls.delete(previous)) URL.revokeObjectURL(previous);
+	}
+
+	function closeDrawing() {
+		drawing = null;
+		view?.focus();
+	}
 
 	// Only edits made in the editor reach here: an external `value` replaces the whole state.
 	const syncOut = EditorView.updateListener.of((update) => {
@@ -62,6 +141,9 @@
 					imagesCompartment.of(imagesExtension),
 					linksCompartment.of(openerFor(openLink)),
 					mermaidCompartment.of(mermaidExtension),
+					drawingsCompartment.of(drawingsFor(canEditDrawings)),
+					// Saved drawings outlive a new document: the image cache still has the old files.
+					drawingOverrides.init(() => view?.state.field(drawingOverrides) ?? new Map()),
 					syncOut
 				]
 			})
@@ -74,6 +156,8 @@
 		return () => {
 			editor.destroy();
 			view = undefined;
+			drawingUrls.forEach((url) => URL.revokeObjectURL(url));
+			drawingUrls.clear();
 		};
 	};
 
@@ -104,6 +188,22 @@
 	$effect(() => {
 		view?.dispatch({ effects: mermaidCompartment.reconfigure(mermaidExtension) });
 	});
+
+	$effect(() => {
+		view?.dispatch({ effects: drawingsCompartment.reconfigure(drawingsFor(canEditDrawings)) });
+	});
 </script>
 
-<div class={['sveltedown', className]} {@attach createEditor}></div>
+<!-- Inert under an open drawing, so focus (Shift-Tab) can't wander into the hidden note. -->
+<div class={['sveltedown', className]} inert={drawing !== null} {@attach createEditor}></div>
+
+{#if drawing}
+	{@const { src, isNew } = drawing}
+	<DrawingOverlay
+		title={src}
+		{isNew}
+		load={() => loadDrawing(src, isNew)}
+		onsave={(svg) => saveDrawingAs(src, isNew, svg)}
+		onclose={closeDrawing}
+	/>
+{/if}

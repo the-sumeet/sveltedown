@@ -1,12 +1,14 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState, Range } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
+import { isDrawingSrc } from '../drawings/model.js';
+import { drawingEditing, drawingOverrides } from '../drawings/state.js';
 import { isOnOneLine, revealed } from '../livePreview.js';
 import { previewPlugin } from '../previewPlugin.js';
 import { touches } from '../selection.js';
 import type { ImageSources } from './sources.js';
 import { readImage } from './syntax.js';
-import { ImageWidget } from './widget.js';
+import { ImageWidget, type DrawingInfo } from './widget.js';
 
 interface Span {
 	from: number;
@@ -26,6 +28,10 @@ export function buildImageDecorations(
 	sources: ImageSources
 ): DecorationSet {
 	const decorations: Range<Decoration>[] = [];
+	const open = state.readOnly ? null : state.facet(drawingEditing);
+	const overrides = state.field(drawingOverrides, false);
+	const drawingInfo = (src: string): DrawingInfo | null =>
+		isDrawingSrc(src) ? { open, override: overrides?.get(src) ?? null } : null;
 	for (const { from, to } of ranges) {
 		syntaxTree(state).iterate({
 			from,
@@ -44,10 +50,10 @@ export function buildImageDecorations(
 				}
 				// While its source is being edited, an image shows only if its src is already
 				// resolved, so the partial URLs typed along the way are never requested.
-				if (isRevealed && sources.settled(image.src) === undefined) return;
-				decorations.push(
-					Decoration.widget({ widget: new ImageWidget(image, sources), side: 1 }).range(image.to)
-				);
+				const drawing = drawingInfo(image.src);
+				if (isRevealed && !drawing?.override && sources.settled(image.src) === undefined) return;
+				const widget = new ImageWidget(image, sources, drawing);
+				decorations.push(Decoration.widget({ widget, side: 1 }).range(image.to));
 			}
 		});
 	}

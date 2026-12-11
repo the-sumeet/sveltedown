@@ -1,6 +1,7 @@
 import type { ImageResolver } from './cm/images/sources.js';
 import type { ImageUploader } from './cm/images/upload.js';
 import type { LinkOpener } from './cm/links/open.js';
+import type { DrawingEditorLoader, DrawingSaver } from './cm/drawings/editor.js';
 import type { MermaidLoader } from './cm/mermaid/renderer.js';
 
 export interface MarkdownEditorProps {
@@ -36,4 +37,14 @@ export interface MarkdownEditorProps {
 	 * diagram shows. Without it, diagrams stay code.
 	 */
 	loadMermaid?: MermaidLoader;
+	/**
+	 * Loads the drawing editor, e.g. `() => import('@the-sumeet/sveltedown/drawings')`
+	 * (install `react`, `react-dom` and `@excalidraw/excalidraw`). With `saveDrawing`, images
+	 * ending in `.excalidraw.svg` get an Edit button that opens them full screen.
+	 */
+	loadDrawingEditor?: DrawingEditorLoader;
+	/** Writes a drawing's SVG (with its scene embedded) to where its src points. */
+	saveDrawing?: DrawingSaver;
+	/** The src for a drawing made with `insertDrawing()`. Defaults to `drawing-<time>.excalidraw.svg`. */
+	newDrawingSrc?: () => string | Promise<string>;
 }

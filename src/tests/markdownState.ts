@@ -10,7 +10,8 @@ export function markdownState(doc: string, cursor = 0, extensions: Extension[] =
 		selection: { anchor: cursor },
 		extensions: [createExtensions(), extensions]
 	});
-	ensureSyntaxTree(state, state.doc.length);
+	// No time limit: the default (50ms) can run out on a busy machine, leaving a partial tree.
+	if (!ensureSyntaxTree(state, state.doc.length, Infinity)) throw new Error('Could not parse');
 	return state;
 }
 

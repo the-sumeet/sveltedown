@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
+import { EditorState, type Extension } from '@codemirror/state';
 import type { Decoration } from '@codemirror/view';
+import { drawingEditing, drawingOverrides, drawingSaved } from '../drawings/state.js';
 import { markdownState } from '../../../tests/markdownState.js';
 import { buildImageDecorations } from './decorations.js';
 import { createImageSources } from './sources.js';
@@ -97,5 +99,58 @@ describe('buildImageDecorations', () => {
 
 		expect(widgetIn(`x ${IMAGE}`).eq(widgetIn(`xyz ${IMAGE}`))).toBe(true);
 		expect(widgetIn(IMAGE).eq(widgetIn('![b](a.png)'))).toBe(false);
+	});
+});
+
+describe('drawings', () => {
+	const DRAWING = '![d](sketch.excalidraw.svg)';
+	const open = () => {};
+
+	function drawingOf(doc: string, extensions: Extension[]) {
+		const state = markdownState(doc, 0, extensions);
+		let widget: ImageWidget | null = null;
+		buildImageDecorations(
+			state,
+			[{ from: 0, to: doc.length }],
+			false,
+			createImageSources()
+		).between(0, doc.length, (_from, _to, decoration) => {
+			if (decoration.spec.widget instanceof ImageWidget) widget = decoration.spec.widget;
+		});
+		return (widget as ImageWidget | null)?.drawing;
+	}
+
+	test('marks a drawing editable when the app opens drawings', () => {
+		expect(drawingOf(DRAWING, [drawingEditing.of(open)])).toEqual({ open, override: null });
+	});
+
+	test('leaves drawings uneditable without an opener, or while read-only', () => {
+		expect(drawingOf(DRAWING, [])).toEqual({ open: null, override: null });
+		expect(drawingOf(DRAWING, [drawingEditing.of(open), EditorState.readOnly.of(true)])).toEqual({
+			open: null,
+			override: null
+		});
+	});
+
+	test('shows a saved drawing from its saved URL', () => {
+		const state = markdownState(DRAWING, 0, [drawingOverrides]);
+		const saved = state.update({
+			effects: drawingSaved.of({ src: 'sketch.excalidraw.svg', url: 'blob:new' })
+		}).state;
+		let widget: ImageWidget | null = null;
+		buildImageDecorations(
+			saved,
+			[{ from: 0, to: DRAWING.length }],
+			false,
+			createImageSources()
+		).between(0, DRAWING.length, (_from, _to, decoration) => {
+			widget = decoration.spec.widget;
+		});
+
+		expect((widget as ImageWidget | null)?.drawing?.override).toBe('blob:new');
+	});
+
+	test('treats other images as plain images', () => {
+		expect(drawingOf('![a](a.svg)', [drawingEditing.of(open)])).toBeNull();
 	});
 });

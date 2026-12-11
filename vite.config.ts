@@ -18,10 +18,15 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	// One React for Excalidraw (the drawing editor), or its hooks break.
+	resolve: { dedupe: ['react', 'react-dom'] },
 	// Pre-bundle up front so browser tests are not reloaded mid-run when Vite discovers them.
 	optimizeDeps: {
 		include: [
 			'mermaid',
+			'react',
+			'react-dom/client',
+			'@excalidraw/excalidraw',
 			'@codemirror/language-data',
 			'@codemirror/lang-javascript',
 			'@codemirror/lang-python',
