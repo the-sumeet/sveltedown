@@ -329,22 +329,24 @@ Set these CSS custom properties on the editor or any ancestor:
 
 ### Props
 
-| Prop                | Type                                                         | Description                                                                 |
-| ------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `value`             | `string` (bindable)                                          | The Markdown source.                                                        |
-| `placeholder`       | `string`                                                     | Shown while the document is empty.                                          |
-| `readonly`          | `boolean`                                                    | Prevents edits.                                                             |
-| `class`             | `string`                                                     | Class on the wrapper element.                                               |
-| `onchange`          | `(value: string) => void`                                    | Called after each user edit (not for external updates).                     |
-| `resolveImageUrl`   | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                 |
-| `uploadImage`       | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images). |
-| `openLink`          | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
-| `openTag`           | `(tag: string) => void`                                      | Called with a ⌘/Ctrl-clicked tag, without `#` (e.g. `project/dotmd`).       |
-| `loadMermaid`       | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
-| `loadKatex`         | `() => Promise<{ default: KatexApi }>`                       | Loads KaTeX to render math. See [Math](#math).                              |
-| `loadDrawingEditor` | `() => Promise<DrawingEditorModule>`                         | Loads the drawing editor. See [Drawings](#drawings).                        |
-| `saveDrawing`       | `(src: string, svg: string) => Promise<void>`                | Writes a drawing's SVG. See [Drawings](#drawings).                          |
-| `newDrawingSrc`     | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.     |
+| Prop                   | Type                                                         | Description                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`                | `string` (bindable)                                          | The Markdown source.                                                                                                                        |
+| `placeholder`          | `string`                                                     | Shown while the document is empty.                                                                                                          |
+| `readonly`             | `boolean`                                                    | Prevents edits.                                                                                                                             |
+| `class`                | `string`                                                     | Class on the wrapper element.                                                                                                               |
+| `onchange`             | `(value: string) => void`                                    | Called after each user edit (not for external updates).                                                                                     |
+| `resolveImageUrl`      | `(src: string) => string \| null \| Promise<string \| null>` | Maps an image src to a loadable URL. See [Images](#images).                                                                                 |
+| `uploadImage`          | `(file: File) => Promise<string>`                            | Stores a pasted or dropped image, returning its src. See [Images](#images).                                                                 |
+| `openLink`             | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                                                                                           |
+| `openTag`              | `(tag: string) => void`                                      | Called with a ⌘/Ctrl-clicked tag, without `#` (e.g. `project/dotmd`).                                                                       |
+| `loadMermaid`          | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                                                                                |
+| `loadKatex`            | `() => Promise<{ default: KatexApi }>`                       | Loads KaTeX to render math. See [Math](#math).                                                                                              |
+| `loadDrawingEditor`    | `() => Promise<DrawingEditorModule>`                         | Loads the drawing editor. See [Drawings](#drawings).                                                                                        |
+| `saveDrawing`          | `(src: string, svg: string) => Promise<void>`                | Writes a drawing's SVG. See [Drawings](#drawings).                                                                                          |
+| `newDrawingSrc`        | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.                                                                     |
+| `mergeExternalChanges` | `boolean`                                                    | Apply outside `value` changes as edits (keeping cursor, scroll and undo) instead of a fresh document. For one note open in several editors. |
+| `ondrawingchange`      | `(isOpen: boolean) => void`                                  | Called when a drawing opens or closes full screen.                                                                                          |
 
 Methods (through `bind:this`): `insertDrawing()` opens the drawing editor on a new drawing.
 

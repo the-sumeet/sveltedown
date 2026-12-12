@@ -60,4 +60,12 @@ export interface MarkdownEditorProps {
 	saveDrawing?: DrawingSaver;
 	/** The src for a drawing made with `insertDrawing()`. Defaults to `drawing-<time>.excalidraw.svg`. */
 	newDrawingSrc?: () => string | Promise<string>;
+	/**
+	 * Applies outside changes to `value` as edits instead of replacing the document, keeping the
+	 * cursor, scroll and undo history: for the same note open in several editors. Off by default,
+	 * where a new `value` is a fresh document (no undo back into the previous one).
+	 */
+	mergeExternalChanges?: boolean;
+	/** Called with `true` when a drawing opens full screen and `false` when it closes. */
+	ondrawingchange?: (isOpen: boolean) => void;
 }

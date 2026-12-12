@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { flushSync } from 'svelte';
+import { EditorView } from '@codemirror/view';
 import MarkdownEditor from './MarkdownEditor.svelte';
 
 const content = (container: HTMLElement) => container.querySelector('.cm-content') as HTMLElement;
@@ -319,5 +320,59 @@ describe('MarkdownEditor', () => {
 		await unmount();
 
 		expect(container.querySelector('.cm-editor')).toBeNull();
+	});
+});
+
+describe('mergeExternalChanges', () => {
+	test('applies an outside change as an edit, keeping the cursor and undo history', async () => {
+		const onchange = vi.fn();
+		const { container, rerender } = await render(MarkdownEditor, {
+			value: 'alpha beta',
+			onchange,
+			mergeExternalChanges: true
+		});
+		const view = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!;
+		content(container).focus();
+		await userEvent.keyboard('{End}!');
+		view.dispatch({ selection: { anchor: 2 } });
+
+		// Another card editing the same note adds text at the start.
+		await rerender({ value: 'X alpha beta!' });
+		flushSync();
+
+		expect(view.state.doc.toString()).toBe('X alpha beta!');
+		expect(view.state.selection.main.head).toBe(4); // still after "al"
+		expect(onchange).toHaveBeenCalledTimes(1); // only our own edit
+		await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
+		expect(view.state.doc.toString()).toBe('X alpha beta'); // our edit undone, theirs kept
+	});
+});
+
+describe('ondrawingchange', () => {
+	test('reports when a drawing opens and closes', async () => {
+		const ondrawingchange = vi.fn();
+		const module = {
+			mountDrawingEditor: () => ({
+				isEmpty: () => true,
+				isDirty: () => false,
+				exportSvg: async () => '<svg/>',
+				destroy: () => {}
+			})
+		};
+		const { component } = await render(MarkdownEditor, {
+			value: 'x',
+			loadDrawingEditor: async () => module,
+			saveDrawing: vi.fn(async () => {}),
+			ondrawingchange
+		});
+
+		await component.insertDrawing();
+		await expect.poll(() => ondrawingchange.mock.calls.at(-1)).toEqual([true]);
+		const discard = [...document.querySelectorAll('.sd-drawing-overlay button')].find(
+			(button) => button.textContent === 'Discard'
+		) as HTMLButtonElement;
+		await userEvent.click(discard);
+
+		await expect.poll(() => ondrawingchange.mock.calls.at(-1)).toEqual([false]);
 	});
 });

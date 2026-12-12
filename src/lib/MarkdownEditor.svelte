@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Compartment, EditorState, type Extension } from '@codemirror/state';
+	import { Compartment, EditorState, Transaction, type Extension } from '@codemirror/state';
+	import { minimalChange } from './cm/diff.js';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
 	import DrawingOverlay from './DrawingOverlay.svelte';
 	import type { DrawingEditorModule } from './cm/drawings/editor.js';
@@ -35,7 +36,9 @@
 		loadKatex,
 		loadDrawingEditor,
 		saveDrawing,
-		newDrawingSrc
+		newDrawingSrc,
+		mergeExternalChanges = false,
+		ondrawingchange
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
@@ -134,7 +137,11 @@
 	const syncOut = EditorView.updateListener.of((update) => {
 		if (!update.docChanged) return;
 		value = update.state.doc.toString();
-		onchange?.(value);
+		// A merged outside change isn't the user's edit (see mergeExternalChanges).
+		const isOwnEdit = update.transactions.some(
+			(tr) => tr.docChanged && !tr.annotation(Transaction.remote)
+		);
+		if (isOwnEdit) onchange?.(value);
 	});
 
 	/** A fresh editor state for `doc`. Read untracked, so props don't become dependencies. */
@@ -171,12 +178,26 @@
 		};
 	};
 
-	// External value -> editor, as a fresh state: loading another document must not leave
-	// undo history that leads back into the previous one. Skipped for the editor's own edits.
+	// External value -> editor. By default as a fresh state: loading another document must not
+	// leave undo history that leads back into the previous one. With mergeExternalChanges (the
+	// same note edited elsewhere), as an edit outside the undo history instead, so the cursor,
+	// scroll and undo stay. Skipped for the editor's own edits.
 	$effect(() => {
 		if (!view || value === view.state.doc.toString()) return;
+		if (mergeExternalChanges) {
+			view.dispatch({
+				changes: minimalChange(view.state.doc.toString(), value),
+				annotations: [Transaction.addToHistory.of(false), Transaction.remote.of(true)]
+			});
+			return;
+		}
 		view.setState(createState(value));
 		syncEditorFocus(view);
+	});
+
+	// Tells the app while a drawing is open full screen (it may hold unsaved strokes).
+	$effect(() => {
+		ondrawingchange?.(drawing !== null);
 	});
 
 	$effect(() => {
