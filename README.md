@@ -154,7 +154,7 @@ A quote whose first line starts with `[!type]` is a callout, the syntax [GitHub 
 > `-` starts folded, `+` open; the chevron toggles it without changing the note.
 ```
 
-Callouts show an icon and a title (the custom one, or the type), tinted by type. Types are case-insensitive; unknown types render as notes.
+Callouts render as rounded boxes with a thin border, a faint tint and a thicker bar in their type's colour, then an icon and a title (the custom one, or the type). Types are case-insensitive; unknown types render as notes.
 
 | Type        | Aliases           | Type       | Aliases           |
 | ----------- | ----------------- | ---------- | ----------------- |
@@ -309,6 +309,10 @@ Set these CSS custom properties on the editor or any ancestor:
 | `--sd-quote-bar`            | `#d0d7de`                 | Quote bars                                                                                                                                                           |
 | `--sd-quote-indent`         | `1.25rem`                 | Indentation per quote level                                                                                                                                          |
 | `--sd-quote-color`          | `inherit`                 | Quoted text colour                                                                                                                                                   |
+| `--sd-quote-bar-width`      | `3px` (`4px` in callouts) | Quote bar width                                                                                                                                                      |
+| `--sd-callout-radius`       | `8px`                     | Callout corner radius                                                                                                                                                |
+| `--sd-callout-title-color`  | text colour               | Callout title colour (the icon uses the callout's colour)                                                                                                            |
+| `--sd-callout-text-color`   | muted text                | Callout body text colour                                                                                                                                             |
 | `--sd-callout-<type>`       | GitHub's alert colours    | Callout colours: `note`, `tip`, `important`, `warning`, `caution`, `abstract`, `info`, `todo`, `success`, `question`, `failure`, `danger`, `bug`, `example`, `quote` |
 | `--sd-error-color`          | `#dc2626`                 | Diagram and drawing error messages                                                                                                                                   |
 | `--sd-code-bg`              | `#f6f8fa`                 | Code block background                                                                                                                                                |

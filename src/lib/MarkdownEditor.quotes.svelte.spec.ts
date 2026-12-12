@@ -122,6 +122,38 @@ describe('callouts', () => {
 		expect(Math.abs(icon.top + icon.height / 2 - (text!.top + text!.height / 2))).toBeLessThan(1.5);
 	});
 
+	test('draw a rounded box with its bar flush at the left edge', async () => {
+		const { container } = await render(MarkdownEditor, {
+			value: 'top\n\n> [!warning] Working theory\n> Every problem can be solved.'
+		});
+		const title = container.querySelector<HTMLElement>('.cm-sd-callout-title')!;
+		const last = container.querySelector<HTMLElement>('.cm-sd-callout-last')!;
+		const style = (el: HTMLElement) => getComputedStyle(el);
+
+		const corners = [
+			style(title).borderTopLeftRadius,
+			style(title).borderTopRightRadius,
+			style(last).borderBottomLeftRadius,
+			style(last).borderBottomRightRadius
+		];
+		expect(corners.every((radius) => parseFloat(radius) > 0)).toBe(true);
+		expect(style(title).backgroundPosition).toBe('0px 0px');
+		expect(parseFloat(style(title).borderTopWidth)).toBeGreaterThan(0);
+		// The title is in the text colour; only the icon carries the callout's colour.
+		const label = title.querySelector<HTMLElement>('.cm-sd-callout-title-text')!;
+		const icon = title.querySelector<HTMLElement>('.cm-sd-callout-icon svg')!;
+		expect(style(label).color).not.toBe(style(icon).color);
+	});
+
+	test('draw plain quote bars flush at the left edge', async () => {
+		const { container } = await render(MarkdownEditor, { value: 'top\n\n> quoted' });
+
+		expect(
+			getComputedStyle(container.querySelector<HTMLElement>('.cm-sd-quote-line')!)
+				.backgroundPosition
+		).toBe('0px 0px');
+	});
+
 	test('show a custom title as editable text', async () => {
 		const { container } = await render(MarkdownEditor, {
 			value: 'top\n\n> [!tip] Remember this\n> Body.'

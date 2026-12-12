@@ -20,14 +20,18 @@ import { FOLD_CLASS, ICON_CLASS, LABEL_CLASS } from './widgets.js';
 /** Width of one quote level. rem, so a heading's larger text doesn't widen its bars. */
 const INDENT = 'var(--sd-quote-indent, 1.25rem)';
 const BAR = 'var(--sd-quote-bar, #d0d7de)';
-const BAR_WIDTH = '3px';
+const BAR_WIDTH = 'var(--sd-quote-bar-width, 3px)';
 /** CodeMirror's default left padding of a line, kept so the caret isn't clipped. */
 const LINE_PADDING = '6px';
 const DEPTH = 'var(--sd-quote-depth)';
 const MARKS = 'var(--sd-quote-marks)';
 const MUTED = 'var(--sd-mark-color, #9ca3af)';
 const CALLOUT_COLOR = 'var(--sd-callout-color)';
-const RADIUS = '6px';
+const RADIUS = 'var(--sd-callout-radius, 8px)';
+/** The callout's thin border, a light tint of its colour. */
+const CALLOUT_BORDER = `1px solid color-mix(in srgb, ${CALLOUT_COLOR} 22%, transparent)`;
+/** Room inside a callout box, above its title and below its last line. */
+const CALLOUT_PAD_BLOCK = '0.55em';
 /** Code inside a quote keeps its own inset (see code/index.ts). */
 const CODE_INSET = '0.75em';
 
@@ -68,7 +72,8 @@ const quotesTheme = EditorView.theme({
 		backgroundImage: bars,
 		backgroundSize: `calc(${DEPTH} * ${INDENT}) 100%`,
 		backgroundRepeat: 'no-repeat',
-		backgroundPosition: `${LINE_PADDING} 0`
+		// The first bar sits at the very left edge.
+		backgroundPosition: '0 0'
 	},
 	// Revealed marks sit in their slots over the bars, so the text stays where it was.
 	[`.${REVEALED_LINE_CLASS}`]: { textIndent: `calc(-1 * ${MARKS} * ${INDENT})` },
@@ -87,14 +92,30 @@ const quotesTheme = EditorView.theme({
 		paddingLeft: `calc(${LINE_PADDING} + ${DEPTH} * ${INDENT} + ${CODE_INSET})`
 	},
 
-	// Callouts: tinted, with the bar in their colour.
+	// Callouts: a rounded box, faintly tinted with a thin border in their colour, and a thicker
+	// bar flush at its left edge. Each line draws its share: the sides on every line, the top
+	// (and top corners) on the title line, the bottom on the last.
 	[`.${CALLOUT_CLASS}`]: {
 		'--sd-quote-bar': CALLOUT_COLOR,
-		backgroundColor: `color-mix(in srgb, ${CALLOUT_COLOR} 8%, transparent)`,
-		paddingRight: '0.75em'
+		'--sd-quote-bar-width': '4px',
+		backgroundColor: `color-mix(in srgb, ${CALLOUT_COLOR} 5%, transparent)`,
+		borderRight: CALLOUT_BORDER,
+		paddingRight: '1em',
+		color: 'var(--sd-callout-text-color, color-mix(in srgb, currentColor 78%, transparent))'
 	},
-	[`.${TITLE_LINE_CLASS}`]: { borderTopRightRadius: RADIUS, paddingTop: '0.25em' },
-	[`.${LAST_LINE_CLASS}`]: { borderBottomRightRadius: RADIUS, paddingBottom: '0.25em' },
+	[`.${TITLE_LINE_CLASS}`]: {
+		borderTop: CALLOUT_BORDER,
+		borderTopLeftRadius: RADIUS,
+		borderTopRightRadius: RADIUS,
+		paddingTop: CALLOUT_PAD_BLOCK,
+		color: 'inherit'
+	},
+	[`.${LAST_LINE_CLASS}`]: {
+		borderBottom: CALLOUT_BORDER,
+		borderBottomLeftRadius: RADIUS,
+		borderBottomRightRadius: RADIUS,
+		paddingBottom: CALLOUT_PAD_BLOCK
+	},
 	...kindColors,
 	// A line tall and centred, so the icon sits on the title's centre line, with or without a custom title.
 	[`.${ICON_CLASS}`]: {
@@ -103,12 +124,15 @@ const quotesTheme = EditorView.theme({
 		gap: '0.4em',
 		height: 'calc(var(--sd-line-height, 1.6) * 1em)',
 		marginRight: '0.4em',
-		color: CALLOUT_COLOR,
 		fontWeight: '600',
 		verticalAlign: 'top'
 	},
-	[`.${ICON_CLASS} svg`]: { width: '1em', height: '1em', flexShrink: '0' },
-	[`.${LABEL_CLASS}, .${TITLE_TEXT_CLASS}`]: { color: CALLOUT_COLOR, fontWeight: '600' },
+	[`.${ICON_CLASS} svg`]: { width: '1em', height: '1em', flexShrink: '0', color: CALLOUT_COLOR },
+	// The title reads as text, in the text colour; only its icon carries the callout's colour.
+	[`.${LABEL_CLASS}, .${TITLE_TEXT_CLASS}`]: {
+		color: 'var(--sd-callout-title-color, inherit)',
+		fontWeight: '600'
+	},
 	[`.${MARKER_CLASS}`]: { color: MUTED },
 	[`.${FOLD_CLASS}`]: {
 		display: 'inline-flex',
