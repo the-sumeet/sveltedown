@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import { StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { editorFocus } from '../focus.js';
+import { mathRenderer } from '../math/decorations.js';
 import { touches } from '../selection.js';
 import { readTable } from './model.js';
 import { TableWidget } from './widget.js';
@@ -30,7 +31,8 @@ export const tableDecorations = StateField.define<DecorationSet>({
 	update: (decorations, tr) => {
 		const hasFocusChanged = tr.startState.field(editorFocus) !== tr.state.field(editorFocus);
 		const hasTreeChanged = syntaxTree(tr.startState) !== syntaxTree(tr.state);
-		return tr.docChanged || tr.selection || hasFocusChanged || hasTreeChanged
+		const hasMathChanged = tr.startState.facet(mathRenderer) !== tr.state.facet(mathRenderer);
+		return tr.docChanged || tr.selection || hasFocusChanged || hasTreeChanged || hasMathChanged
 			? build(tr.state)
 			: decorations;
 	},

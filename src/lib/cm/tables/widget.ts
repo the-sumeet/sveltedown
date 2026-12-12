@@ -1,6 +1,8 @@
 import type { EditorState } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
 import { isOpenClick, linkOpener } from '../links/open.js';
+import { mathRenderer } from '../math/decorations.js';
+import { renderInlineMath } from '../math/widget.js';
 import { tagOpener } from '../tags/index.js';
 import { cellContent, renderInline, type InlineNode } from './inline.js';
 import type { Alignment, TableModel } from './model.js';
@@ -27,7 +29,8 @@ export class TableWidget extends WidgetType {
 		this.rows = table.rows.map((row) =>
 			row.map((cell) => ({ offset: cell.to - table.from, content: cellContent(state, cell) }))
 		);
-		this.key = JSON.stringify([this.alignments, this.rows]);
+		// Math renders only with a renderer, so having one changes what the table shows.
+		this.key = JSON.stringify([this.alignments, this.rows, !!state.facet(mathRenderer)]);
 	}
 
 	eq(other: TableWidget): boolean {
@@ -45,11 +48,14 @@ export class TableWidget extends WidgetType {
 		const [header, ...body] = this.rows;
 
 		const headerRow = table.createTHead().insertRow();
-		header.forEach((cell, col) => headerRow.append(this.renderCell('th', cell, col)));
+		const renderer = view.state.facet(mathRenderer);
+		const renderMath = (element: HTMLElement, tex: string) =>
+			renderInlineMath(element, tex, renderer);
+		header.forEach((cell, col) => headerRow.append(this.renderCell('th', cell, col, renderMath)));
 		const tbody = table.createTBody();
 		for (const row of body) {
 			const bodyRow = tbody.insertRow();
-			row.forEach((cell, col) => bodyRow.append(this.renderCell('td', cell, col)));
+			row.forEach((cell, col) => bodyRow.append(this.renderCell('td', cell, col, renderMath)));
 		}
 
 		wrapper.append(table);
@@ -59,11 +65,16 @@ export class TableWidget extends WidgetType {
 		return wrapper;
 	}
 
-	private renderCell(tag: 'th' | 'td', cell: RenderedCell, col: number): HTMLElement {
+	private renderCell(
+		tag: 'th' | 'td',
+		cell: RenderedCell,
+		col: number,
+		renderMath: (element: HTMLElement, tex: string) => void
+	): HTMLElement {
 		const element = document.createElement(tag);
 		element.dataset.offset = String(cell.offset);
 		element.style.textAlign = this.alignments[col] ?? '';
-		renderInline(cell.content, element);
+		renderInline(cell.content, element, renderMath);
 		return element;
 	}
 }

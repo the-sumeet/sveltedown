@@ -20,11 +20,16 @@ function enterBlockVertically(forward: boolean): Command {
 		const { main } = state.selection;
 		if (!main.empty) return false;
 		const target = view.moveVertically(main, forward).head;
-		const [low, high] = forward ? [main.head, target] : [target, main.head];
+		// Reaching into a block counts, not just passing it: a block at the end (or start) of the
+		// note is where the motion stops.
 		const crossed = state
 			.facet(blockPreviews)
 			.flatMap((provider) => provider(state))
-			.filter((block) => low < block.from && block.to < high)
+			.filter((block) =>
+				forward
+					? main.head < block.from && target >= block.from
+					: main.head > block.to && target <= block.to
+			)
 			.sort((a, b) => (forward ? a.from - b.from : b.to - a.to))[0];
 		if (!crossed) return false;
 

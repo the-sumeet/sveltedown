@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { frontMatterRange } from './range.js';
+import { Text } from '@codemirror/state';
+import { frontMatterEnd, frontMatterRange, SCAN_LIMIT } from './range.js';
 
 describe('frontMatterRange', () => {
 	test('finds a YAML block at the very top, and where its content is', () => {
@@ -26,5 +27,23 @@ describe('frontMatterRange', () => {
 		['no front matter', '# Title']
 	])('is null for a block %s', (_label, text) => {
 		expect(frontMatterRange(text)).toBeNull();
+	});
+});
+
+describe('frontMatterEnd', () => {
+	const doc = (text: string) => Text.of(text.split('\n'));
+
+	test('agrees with frontMatterRange', () => {
+		const text = '---\na: 1\n---\nbody';
+
+		expect(frontMatterEnd(doc(text))).toBe(frontMatterRange(text)?.to);
+	});
+
+	test('stops looking past the scan limit, as the parser does', () => {
+		const filler = 'x'.repeat(80);
+		const lines = Math.ceil(SCAN_LIMIT / filler.length) + 10;
+		const text = `---\n${Array(lines).fill(filler).join('\n')}\n---`;
+
+		expect(frontMatterEnd(doc(text))).toBe(-1);
 	});
 });

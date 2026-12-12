@@ -1,3 +1,5 @@
+import type { Text } from '@codemirror/state';
+
 export interface FrontMatterRange {
 	/** Always 0: front matter is only ever at the very top. */
 	from: number;
@@ -6,6 +8,9 @@ export interface FrontMatterRange {
 	/** The YAML between the fences (empty when there is none). */
 	content: { from: number; to: number };
 }
+
+/** How much of the note is searched for a closing fence (the parser reads no further). */
+export const SCAN_LIMIT = 100_000;
 
 export const OPEN_FENCE = /^---[ \t]*$/;
 export const CLOSE_FENCE = /^(---|\.\.\.)[ \t]*$/;
@@ -37,4 +42,18 @@ export function frontMatterRange(text: string): FrontMatterRange | null {
 		if (lineEnd < 0) break;
 	}
 	return null;
+}
+
+/**
+ * Where the front matter of `doc` ends, or -1: the same rules (and scan limit) as the parser,
+ * walking lines from the top so it costs a few line lookups rather than a copy of the note.
+ */
+export function frontMatterEnd(doc: Text): number {
+	if (doc.lines < 2 || !OPEN_FENCE.test(doc.line(1).text)) return -1;
+	for (let n = 2; n <= doc.lines; n++) {
+		const line = doc.line(n);
+		if (line.to > SCAN_LIMIT) return -1;
+		if (CLOSE_FENCE.test(line.text)) return line.to;
+	}
+	return -1;
 }

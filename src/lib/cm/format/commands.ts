@@ -34,6 +34,22 @@ interface Span {
 const BLANK_LINE = /\n[ \t]*\n/;
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
+/** Where text is kept as written: formatting there would only add stray marks. */
+const RAW = /^(FencedCode|CodeBlock|HTMLBlock|BlockMath|InlineMath|InlineCode|FrontMatter)$/;
+
+function isInRaw(state: EditorState, pos: number): boolean {
+	for (const side of [1, -1] as const) {
+		for (
+			let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
+			node;
+			node = node.parent
+		) {
+			if (RAW.test(node.name) && node.from < pos && pos < node.to) return true;
+		}
+	}
+	return false;
+}
+
 /** The innermost `style` node holding all of `from`–`to` (a cursor at either edge counts). */
 function enclosing(
 	state: EditorState,
@@ -198,6 +214,8 @@ function toggleStyle(style: InlineStyle): StateCommand {
 			if (node && outerMarks(node, style)) return unwrap(state, range, node, style);
 
 			let span: Span = range;
+			// In code or math, a shortcut changes nothing (selections there give no text blocks).
+			if (range.empty && isInRaw(state, range.from)) return { range };
 			if (range.empty) {
 				const pos = range.from;
 				const left = runLength(state, pos, mark[0], -1);
@@ -219,8 +237,9 @@ function toggleStyle(style: InlineStyle): StateCommand {
 
 			const { changes: specs, parts } = wrapChanges(state, span, style);
 			if (parts.length === 0) {
-				// Nothing to style here (code, say), unless only spaces were selected.
-				if (state.sliceDoc(span.from, span.to).trim()) return { range };
+				// Nothing to style here (code, say), unless only spaces were selected outside it.
+				if (state.sliceDoc(span.from, span.to).trim() || isInRaw(state, range.from))
+					return { range };
 				// Only spaces selected: an empty pair after them to type into.
 				const changes = { from: range.to, insert: mark + mark };
 				return { changes, range: EditorSelection.cursor(range.to + mark.length) };

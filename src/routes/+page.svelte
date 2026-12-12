@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { MarkdownEditor, fileToDataUrl } from '#lib';
+	import 'katex/dist/katex.min.css';
 
 	const PICTURE =
 		"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='160'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%3E%3Cstop%20offset='0'%20stop-color='%236366f1'/%3E%3Cstop%20offset='1'%20stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='480'%20height='160'%20rx='12'%20fill='url(%23g)'/%3E%3C/svg%3E";
@@ -75,6 +76,16 @@ Type three backticks and a language, then Enter, to start a new block.
 Rules split sections:
 
 ---
+
+Math renders with KaTeX: Euler's identity $e^{i\\pi} + 1 = 0$ sits inline, and display math gets its own block. Prices like $5 and $10 stay text.
+
+$$
+\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}
+$$
+
+\`\`\`math
+\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}
+\`\`\`
 
 Highlight what matters with ==double equals==, and tag notes with #ideas or #project/dotmd (⌘-click a tag).
 
@@ -177,6 +188,7 @@ Drawings are SVG images with the Excalidraw scene inside. Hover one and click Ed
 			openLink={(target, kind) => (opened = `${kind}: ${target}`)}
 			openTag={(tag) => (opened = `tag: ${tag}`)}
 			loadMermaid={() => import('mermaid')}
+			loadKatex={() => import('katex')}
 			{resolveImageUrl}
 			loadDrawingEditor={() => import('#lib/drawings/index.js')}
 			{saveDrawing}

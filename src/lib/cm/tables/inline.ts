@@ -12,6 +12,8 @@ export type InlineNode =
 	| { type: 'strong' | 'em' | 'del' | 'code' | 'mark'; children: InlineNode[] }
 	/** A `#tag`, by name (without `#`). */
 	| { type: 'tag'; name: string }
+	/** Inline `$…$` math, by its TeX. */
+	| { type: 'math'; tex: string }
 	| {
 			type: 'link';
 			/** For the `<a>`: set only for safe URLs. */
@@ -89,6 +91,10 @@ function convert(state: EditorState, node: SyntaxNode): InlineNode[] {
 	}
 	if (LINK_NODES.test(name)) return linkNode(state, node);
 	if (name === 'Hashtag') return [{ type: 'tag', name: state.sliceDoc(node.from + 1, node.to) }];
+	if (name === 'InlineMath') {
+		const [open, close] = node.getChildren('InlineMathMark');
+		return [{ type: 'math', tex: state.sliceDoc(open.to, close.from) }];
+	}
 	if (name === 'Image') return label(state, node);
 	if (name === 'Escape' || name === 'Entity') {
 		return [text(decodeMarkdownText(state.sliceDoc(node.from, node.to)))];
@@ -106,11 +112,25 @@ export function cellContent(state: EditorState, cell: Cell): InlineNode[] {
 	return node ? nodesIn(state, node, cell.from, cell.to) : [text(cell.text)];
 }
 
-/** Appends `nodes` to `parent` using DOM APIs only (never `innerHTML`). */
-export function renderInline(nodes: InlineNode[], parent: HTMLElement): void {
+/**
+ * Appends `nodes` to `parent` using DOM APIs (`innerHTML` only for KaTeX's own output, via
+ * `renderMath`). Without `renderMath`, math shows as its source.
+ */
+export function renderInline(
+	nodes: InlineNode[],
+	parent: HTMLElement,
+	renderMath?: (element: HTMLElement, tex: string) => void
+): void {
 	for (const node of nodes) {
 		if (node.type === 'text') {
 			parent.append(node.text);
+			continue;
+		}
+		if (node.type === 'math') {
+			const element = document.createElement('span');
+			if (renderMath) renderMath(element, node.tex);
+			else element.textContent = `$${node.tex}$`;
+			parent.append(element);
 			continue;
 		}
 		if (node.type === 'tag') {
@@ -125,7 +145,7 @@ export function renderInline(nodes: InlineNode[], parent: HTMLElement): void {
 		if (node.type === 'link' && node.href) element.setAttribute('href', node.href);
 		if (node.type === 'link')
 			Object.assign(element.dataset, { target: node.target, kind: node.kind });
-		renderInline(node.children, element);
+		renderInline(node.children, element, renderMath);
 		parent.append(element);
 	}
 }

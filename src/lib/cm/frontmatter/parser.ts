@@ -1,10 +1,7 @@
 import { tags } from '@lezer/highlight';
 import type { Input } from '@lezer/common';
 import type { BlockContext, MarkdownConfig } from '@lezer/markdown';
-import { frontMatterRange } from './range.js';
-
-/** Enough of the document to find any front matter a note would have. */
-const SCAN_LIMIT = 100_000;
+import { frontMatterRange, SCAN_LIMIT } from './range.js';
 
 /**
  * The document being parsed. Block parsers only get lookahead of one line (`peekLine`), but

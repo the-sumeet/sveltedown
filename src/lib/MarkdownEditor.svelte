@@ -16,6 +16,7 @@
 	import { images } from './cm/images/index.js';
 	import { linkOpener } from './cm/links/open.js';
 	import { tagOpener } from './cm/tags/index.js';
+	import { math } from './cm/math/index.js';
 	import { mermaid } from './cm/mermaid/index.js';
 	import { createExtensions } from './cm/setup.js';
 	import type { MarkdownEditorProps } from './types.js';
@@ -31,6 +32,7 @@
 		openLink,
 		openTag,
 		loadMermaid,
+		loadKatex,
 		loadDrawingEditor,
 		saveDrawing,
 		newDrawingSrc
@@ -42,6 +44,7 @@
 	const linksCompartment = new Compartment();
 	const tagsCompartment = new Compartment();
 	const mermaidCompartment = new Compartment();
+	const mathCompartment = new Compartment();
 	const drawingsCompartment = new Compartment();
 
 	let view = $state.raw<EditorView>();
@@ -59,6 +62,7 @@
 	const imagesExtension = $derived(images({ resolveImageUrl, uploadImage }));
 	// Likewise, the diagram cache lives as long as the loader.
 	const mermaidExtension = $derived(mermaid(loadMermaid));
+	const mathExtension = $derived(math(loadKatex));
 
 	// Drawings: editable when the app can load the editor and save what it makes.
 	let drawing = $state<{ src: string; isNew: boolean } | null>(null);
@@ -146,6 +150,7 @@
 					linksCompartment.of(openerFor(openLink)),
 					tagsCompartment.of(tagOpenerFor(openTag)),
 					mermaidCompartment.of(mermaidExtension),
+					mathCompartment.of(mathExtension),
 					drawingsCompartment.of(drawingsFor(canEditDrawings)),
 					// Saved drawings outlive a new document: the image cache still has the old files.
 					drawingOverrides.init(() => view?.state.field(drawingOverrides) ?? new Map()),
@@ -196,6 +201,10 @@
 
 	$effect(() => {
 		view?.dispatch({ effects: mermaidCompartment.reconfigure(mermaidExtension) });
+	});
+
+	$effect(() => {
+		view?.dispatch({ effects: mathCompartment.reconfigure(mathExtension) });
 	});
 
 	$effect(() => {

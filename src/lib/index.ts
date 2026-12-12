@@ -12,6 +12,7 @@ export type {
 	DrawingEditorOptions,
 	DrawingSaver
 } from './cm/drawings/editor.js';
+export type { KatexApi, KatexLoader } from './cm/math/renderer.js';
 export type { MermaidApi, MermaidLoader } from './cm/mermaid/renderer.js';
 export type { TagOpener } from './cm/tags/index.js';
 export type { MarkdownEditorProps } from './types.js';

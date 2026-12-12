@@ -169,6 +169,44 @@ Callouts show an icon and a title (the custom one, or the type), tinted by type.
 
 To look the same on GitHub, stick to its five types and leave out titles and fold signs.
 
+### Math
+
+Math renders with [KaTeX](https://katex.org), in the syntax GitHub, GitLab, Obsidian and Typora share:
+
+````md
+Inline: $e^{i\pi} + 1 = 0$
+
+$$
+\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}
+$$
+
+```math
+\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}
+```
+````
+
+````
+
+Formulas show their source while the cursor is on them; a display block being edited shows a live preview below it. Enter after a new `$$` line closes the block. Invalid TeX is underlined (inline) or shows KaTeX's message (blocks), keeping the last good formula while you type.
+
+Dollar signs follow GitHub's rules, so prices aren't math: the opening `$` must be followed by a non-space, and the closing `$` must follow a non-space and not be followed by a digit (`$5 and $10` is text). Write `\$` for a literal dollar. Nothing inside math is read as Markdown. `$$` blocks are display math at the top level; in quotes and lists they stay as text.
+
+KaTeX is an optional peer dependency, loaded the first time a note shows a formula. Import its stylesheet too (it brings KaTeX's fonts):
+
+```sh
+npm install katex
+````
+
+```svelte
+<script lang="ts">
+	import 'katex/dist/katex.min.css';
+</script>
+
+<MarkdownEditor bind:value loadKatex={() => import('katex')} />
+```
+
+Without `loadKatex`, math stays as its source. KaTeX runs with `trust: false`, so `\href`, `\url` and similar commands can't add links or scripts.
+
 ### Images
 
 `![alt](src "title")` renders the image right after its source. The source is hidden until the cursor touches it; the image stays put while you edit, so it never flickers or reloads. Obsidian's size suffix sets the size: `![cat|300](cat.png)` is 300px wide, `![cat|300x200](cat.png)` 300×200. An image that can't be loaded shows its alt text.
@@ -299,6 +337,7 @@ Set these CSS custom properties on the editor or any ancestor:
 | `openLink`          | `(target: string, kind: 'url' \| 'wiki') => void`            | Opens a ⌘/Ctrl-clicked link. See [Links](#links).                           |
 | `openTag`           | `(tag: string) => void`                                      | Called with a ⌘/Ctrl-clicked tag, without `#` (e.g. `project/dotmd`).       |
 | `loadMermaid`       | `() => Promise<{ default: MermaidApi }>`                     | Loads Mermaid to render diagrams. See [Diagrams](#diagrams).                |
+| `loadKatex`         | `() => Promise<{ default: KatexApi }>`                       | Loads KaTeX to render math. See [Math](#math).                              |
 | `loadDrawingEditor` | `() => Promise<DrawingEditorModule>`                         | Loads the drawing editor. See [Drawings](#drawings).                        |
 | `saveDrawing`       | `(src: string, svg: string) => Promise<void>`                | Writes a drawing's SVG. See [Drawings](#drawings).                          |
 | `newDrawingSrc`     | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.     |

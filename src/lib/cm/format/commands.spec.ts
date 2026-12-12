@@ -103,6 +103,16 @@ describe('insertLink', () => {
 	});
 });
 
+describe('in code', () => {
+	test.each([
+		['a cursor on a space', '```js\nfoo( | )\n```'],
+		['a selection of spaces', '```js\nfoo([  ])\n```'],
+		['a cursor in inline math', 'a $x |y$ b']
+	])('does nothing for %s', (_label, doc) => {
+		expect(run(toggleBold, doc)).toBe(doc);
+	});
+});
+
 describe('formatting with several cursors', () => {
 	test('applies to every selection', () => {
 		let state = markdownState('one two', 0, [EditorState.allowMultipleSelections.of(true)]).update({

@@ -2,6 +2,7 @@ import type { ImageResolver } from './cm/images/sources.js';
 import type { ImageUploader } from './cm/images/upload.js';
 import type { LinkOpener } from './cm/links/open.js';
 import type { DrawingEditorLoader, DrawingSaver } from './cm/drawings/editor.js';
+import type { KatexLoader } from './cm/math/renderer.js';
 import type { MermaidLoader } from './cm/mermaid/renderer.js';
 import type { TagOpener } from './cm/tags/index.js';
 
@@ -43,6 +44,12 @@ export interface MarkdownEditorProps {
 	 */
 	openTag?: TagOpener;
 	loadMermaid?: MermaidLoader;
+	/**
+	 * Loads KaTeX to render `$…$`, `$$…$$` and ```math as formulas, e.g. `() => import('katex')`
+	 * (install `katex` and import `katex/dist/katex.min.css` yourself). Called once, when the
+	 * first formula shows. Without it, math stays as its source.
+	 */
+	loadKatex?: KatexLoader;
 	/**
 	 * Loads the drawing editor, e.g. `() => import('@the-sumeet/sveltedown/drawings')`
 	 * (install `react`, `react-dom` and `@excalidraw/excalidraw`). With `saveDrawing`, images

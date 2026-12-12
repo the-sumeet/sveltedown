@@ -54,11 +54,12 @@
 		}
 	},
 	"peerDependencies": {
+		"@excalidraw/excalidraw": ">=0.18",
 		"mermaid": ">=11",
-		"svelte": "^5.40.0",
 		"react": ">=18",
 		"react-dom": ">=18",
-		"@excalidraw/excalidraw": ">=0.18"
+		"svelte": "^5.40.0",
+		"katex": ">=0.16"
 	},
 	"peerDependenciesMeta": {
 		"mermaid": {
@@ -71,6 +72,9 @@
 			"optional": true
 		},
 		"@excalidraw/excalidraw": {
+			"optional": true
+		},
+		"katex": {
 			"optional": true
 		}
 	},
@@ -89,6 +93,7 @@
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.19.0",
 		"globals": "^17.6.0",
+		"katex": "^0.16.47",
 		"mermaid": "^12.4.1",
 		"playwright": "^1.60.0",
 		"prettier": "^3.8.3",

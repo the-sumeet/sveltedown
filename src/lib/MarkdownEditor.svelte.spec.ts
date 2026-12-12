@@ -270,6 +270,36 @@ describe('MarkdownEditor', () => {
 			}
 		);
 
+		test.each([
+			[
+				'at the end of the note, down from above',
+				'above\n\n| a |\n| - |\n| 1 |',
+				'above',
+				'{ArrowDown}{ArrowDown}',
+				'| a |'
+			],
+			[
+				'at the start of the note, up from below',
+				'| a |\n| - |\n| 1 |\n\nbelow',
+				'below',
+				'{ArrowUp}{ArrowUp}',
+				'| 1 |'
+			]
+		])('a table %s is entered at its edge row', async (_how, value, start, keys, line) => {
+			const { container } = await render(MarkdownEditor, { value });
+			const startLine = [...container.querySelectorAll('.cm-line')].find(
+				(el) => el.textContent === start
+			) as HTMLElement;
+			await userEvent.click(startLine);
+
+			await userEvent.keyboard(keys);
+
+			await expect.poll(() => container.querySelector('.cm-sd-table')).toBeNull();
+			const node = getSelection()?.anchorNode;
+			const element = node instanceof Element ? node : node?.parentElement;
+			expect(element?.closest<HTMLElement>('.cm-line')?.innerText).toBe(line);
+		});
+
 		test('show their inline marks while raw', async () => {
 			const { container } = await render(MarkdownEditor, { value: '| **a** |\n| - |\n| 1 |' });
 

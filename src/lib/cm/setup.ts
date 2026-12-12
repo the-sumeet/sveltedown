@@ -1,4 +1,4 @@
-import { Compartment, EditorState, type Extension, type Text } from '@codemirror/state';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
@@ -9,10 +9,11 @@ import { codeLanguage } from './code/languages.js';
 import { formatting } from './format/index.js';
 import { frontMatter } from './frontmatter/index.js';
 import { FrontMatter } from './frontmatter/parser.js';
-import { CLOSE_FENCE, OPEN_FENCE } from './frontmatter/range.js';
+import { frontMatterEnd } from './frontmatter/range.js';
 import { codeHighlightStyle, markdownHighlightStyle } from './highlight.js';
 import { links } from './links/index.js';
 import { Highlight } from './highlights.js';
+import { MathSyntax } from './math/parser.js';
 import { WikiLink } from './links/wikiLink.js';
 import { Hashtag } from './tags/hashtag.js';
 import { tags } from './tags/index.js';
@@ -27,21 +28,8 @@ const markdownSupport = () =>
 	markdown({
 		base: markdownLanguage,
 		codeLanguages: codeLanguage,
-		extensions: [FrontMatter, WikiLink, Highlight, Hashtag]
+		extensions: [FrontMatter, MathSyntax, WikiLink, Highlight, Hashtag]
 	});
-
-/**
- * Where the front matter ends, or -1: the same rules as `frontMatterRange`, walking lines from
- * the top so an edit costs a few line lookups rather than a copy of the note.
- */
-function frontMatterEnd(doc: Text): number {
-	if (!OPEN_FENCE.test(doc.line(1).text)) return -1;
-	for (let n = 2; n <= doc.lines; n++) {
-		const line = doc.line(n);
-		if (CLOSE_FENCE.test(line.text)) return line.to;
-	}
-	return -1;
-}
 
 /**
  * Whether the top of the note is front matter depends on a closing `---` that can be anywhere

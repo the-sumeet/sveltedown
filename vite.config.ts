@@ -24,6 +24,7 @@ export default defineConfig({
 	optimizeDeps: {
 		include: [
 			'mermaid',
+			'katex',
 			'react',
 			'react-dom/client',
 			'@excalidraw/excalidraw',

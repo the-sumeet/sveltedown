@@ -2,6 +2,8 @@ import type { EditorState, Range } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
 import { hidden, revealed } from '../livePreview.js';
 import { listLines } from '../lists/model.js';
+import { mathRenderer } from '../math/decorations.js';
+import { mathBlocks } from '../math/model.js';
 import { mermaidRenderer } from '../mermaid/decorations.js';
 import { mermaidBlocks } from '../mermaid/model.js';
 import { previewPlugin } from '../previewPlugin.js';
@@ -48,10 +50,13 @@ function fences(block: CodeBlock, isShown: boolean, state: EditorState): Range<D
 const opensOnItemLine = (state: EditorState, block: CodeBlock) =>
 	!!block.open && !!listLines(state, block.lines.from, block.lines.from)[0]?.item;
 
-/** Where diagrams render (see the mermaid extension), when they do. */
+/** Where diagrams and ```math fences render (see the mermaid and math extensions), when they do. */
 function diagramStarts(state: EditorState): Set<number> {
-	if (!state.facet(mermaidRenderer)) return new Set();
-	return new Set(mermaidBlocks(state).map((diagram) => diagram.from));
+	const starts = new Set<number>();
+	if (state.facet(mermaidRenderer))
+		mermaidBlocks(state).forEach((diagram) => starts.add(diagram.from));
+	if (state.facet(mathRenderer)) mathBlocks(state).forEach((block) => starts.add(block.from));
+	return starts;
 }
 
 /**
