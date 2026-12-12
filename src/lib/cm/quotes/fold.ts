@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import {
+	type Extension,
 	MapMode,
 	StateEffect,
 	StateField,
@@ -140,4 +141,4 @@ const folds = StateField.define<Folds>({
 export const calloutFolds = folds;
 
 /** Callout folding: the toggles and the hidden bodies. */
-export const calloutFolding = [flipped, folds];
+export const calloutFolding: Extension = [flipped, folds];
