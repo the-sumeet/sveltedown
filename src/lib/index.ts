@@ -18,4 +18,5 @@ export type { TagOpener } from './cm/tags/index.js';
 export type { FormatCommand } from './cm/format/api.js';
 export { CALLOUT_KINDS, type CalloutKind } from './cm/quotes/callouts.js';
 export type { FormatBlock, FormatMark, FormatState } from './cm/format/state.js';
+export type { DrawingSession, DrawingStatus } from './drawingSession.svelte.js';
 export type { MarkdownEditorProps } from './types.js';

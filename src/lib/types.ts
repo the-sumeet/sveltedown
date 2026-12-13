@@ -4,6 +4,7 @@ import type { LinkOpener } from './cm/links/open.js';
 import type { DrawingEditorLoader, DrawingSaver } from './cm/drawings/editor.js';
 import type { KatexLoader } from './cm/math/renderer.js';
 import type { FormatState } from './cm/format/state.js';
+import type { DrawingSession } from './drawingSession.svelte.js';
 import type { MermaidLoader } from './cm/mermaid/renderer.js';
 import type { TagOpener } from './cm/tags/index.js';
 
@@ -71,4 +72,10 @@ export interface MarkdownEditorProps {
 	onformatchange?: (state: FormatState) => void;
 	/** Called with `true` when a drawing opens full screen and `false` when it closes. */
 	ondrawingchange?: (isOpen: boolean) => void;
+	/**
+	 * Shows the drawing editor in the app's own window instead of the editor's full-screen
+	 * one. Called with the open drawing's session (mount its editor, show its status and
+	 * error, call `done` or `discard`); return a cleanup, called when the drawing closes.
+	 */
+	hostDrawing?: (session: DrawingSession) => void | (() => void);
 }

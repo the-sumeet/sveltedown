@@ -16,6 +16,7 @@
 	import { uploadFiles } from './cm/images/handlers.js';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
 	import DrawingOverlay from './DrawingOverlay.svelte';
+	import { Session } from './drawingSession.svelte.js';
 	import type { DrawingEditorModule } from './cm/drawings/editor.js';
 	import {
 		availableDrawingSrc,
@@ -50,7 +51,8 @@
 		newDrawingSrc,
 		mergeExternalChanges = false,
 		ondrawingchange,
-		onformatchange
+		onformatchange,
+		hostDrawing
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
@@ -258,6 +260,25 @@
 		ondrawingchange?.(drawing !== null);
 	});
 
+	/** The open drawing's session: shown below as the overlay, or by the app's `hostDrawing`. */
+	const session = $derived.by(() => {
+		if (!drawing) return null;
+		const { src, isNew } = drawing;
+		return new Session({
+			title: src,
+			isNew,
+			load: () => loadDrawing(src, isNew),
+			save: (svg) => saveDrawingAs(src, isNew, svg),
+			close: closeDrawing
+		});
+	});
+
+	$effect(() => {
+		const current = session;
+		if (!current || !hostDrawing) return;
+		return untrack(() => hostDrawing(current)) ?? undefined;
+	});
+
 	$effect(() => {
 		view?.dispatch({ effects: readonlyCompartment.reconfigure(readonlyExtension(readonly)) });
 	});
@@ -294,13 +315,6 @@
 <!-- Inert under an open drawing, so focus (Shift-Tab) can't wander into the hidden note. -->
 <div class={['sveltedown', className]} inert={drawing !== null} {@attach createEditor}></div>
 
-{#if drawing}
-	{@const { src, isNew } = drawing}
-	<DrawingOverlay
-		title={src}
-		{isNew}
-		load={() => loadDrawing(src, isNew)}
-		onsave={(svg) => saveDrawingAs(src, isNew, svg)}
-		onclose={closeDrawing}
-	/>
+{#if session && !hostDrawing}
+	<DrawingOverlay {session} />
 {/if}

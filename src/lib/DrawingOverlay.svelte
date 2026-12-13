@@ -1,105 +1,43 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import type { DrawingEditorHandle, DrawingEditorModule } from './cm/drawings/editor.js';
+	import type { DrawingSession } from './drawingSession.svelte.js';
 
-	interface Props {
-		/** Shown in the header: the drawing's src. */
-		title: string;
-		/** A new drawing that is still empty is closed without saving. */
-		isNew: boolean;
-		/** Loads the editor module and the drawing's SVG (none for a new drawing). */
-		load: () => Promise<{ module: DrawingEditorModule; svg?: string }>;
-		onsave: (svg: string) => Promise<void>;
-		onclose: () => void;
-	}
-
-	let { title, isNew, load, onsave, onclose }: Props = $props();
-
-	let status = $state<'loading' | 'ready' | 'saving' | 'failed'>('loading');
-	let error = $state<string | null>(null);
-	let handle: DrawingEditorHandle | null = null;
-
-	const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-	const theme = () =>
-		window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-
-	const mountEditor: Attachment<HTMLDivElement> = (container) => {
-		let isClosed = false;
-		untrack(async () => {
-			try {
-				const { module, svg } = await load();
-				const mounted = await module.mountDrawingEditor(container, { svg, theme: theme() });
-				if (isClosed) return mounted.destroy();
-				handle = mounted;
-				status = 'ready';
-			} catch (cause) {
-				console.error('sveltedown: could not open drawing', cause);
-				error = `Could not open the drawing: ${message(cause)}`;
-				status = 'failed';
-			}
-		});
-		return () => {
-			isClosed = true;
-			handle?.destroy();
-			handle = null;
-		};
-	};
+	/** The editor's own window for a drawing: full screen, over everything. */
+	let { session }: { session: DrawingSession } = $props();
 
 	const focusDialog: Attachment<HTMLElement> = (dialog) => dialog.focus();
-
-	async function done() {
-		if (!handle) return onclose();
-		if (status === 'saving') return;
-		if (!handle.isDirty() || (isNew && handle.isEmpty())) return onclose();
-		status = 'saving';
-		error = null;
-		try {
-			await onsave(await handle.exportSvg());
-			onclose();
-		} catch (cause) {
-			console.error('sveltedown: could not save drawing', cause);
-			error = `Could not save the drawing: ${message(cause)}`;
-			status = 'ready';
-		}
-	}
-
-	/**
-	 * ⌘/Ctrl-S saves. Caught on the way down, before the drawing editor: Excalidraw keeps its
-	 * shortcuts to itself and would otherwise offer to save a file of its own.
-	 */
-	function onkeydowncapture(event: KeyboardEvent) {
-		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-			event.preventDefault();
-			event.stopPropagation();
-			void done();
-		}
-	}
 </script>
 
 <div
 	class="sd-drawing-overlay"
 	role="dialog"
 	aria-modal="true"
-	aria-label="Edit drawing {title}"
+	aria-label="Edit drawing {session.title}"
 	tabindex="-1"
-	{onkeydowncapture}
+	onkeydowncapture={session.handleKeydown}
 	{@attach focusDialog}
 >
 	<header>
-		<span class="title">{title}</span>
-		{#if error}<span class="error" role="alert">{error}</span>{/if}
-		<button type="button" onclick={onclose}>{status === 'failed' ? 'Close' : 'Discard'}</button>
-		{#if status !== 'failed'}
-			<button type="button" class="done" disabled={status !== 'ready'} onclick={done}>
-				{status === 'saving' ? 'Saving…' : 'Done'}
+		<span class="title">{session.title}</span>
+		{#if session.error}<span class="error" role="alert">{session.error}</span>{/if}
+		<button type="button" onclick={session.discard}>
+			{session.status === 'failed' ? 'Close' : 'Discard'}
+		</button>
+		{#if session.status !== 'failed'}
+			<button
+				type="button"
+				class="done"
+				disabled={session.status !== 'ready'}
+				onclick={session.done}
+			>
+				{session.status === 'saving' ? 'Saving…' : 'Done'}
 			</button>
 		{/if}
 	</header>
 	<div class="canvas">
 		<!-- The editor (React) owns this element's children; Svelte leaves it empty. -->
-		<div class="mount" {@attach mountEditor}></div>
-		{#if status === 'loading'}<p class="loading">Loading drawing…</p>{/if}
+		<div class="mount" {@attach session.mount}></div>
+		{#if session.status === 'loading'}<p class="loading">Loading drawing…</p>{/if}
 	</div>
 </div>
 

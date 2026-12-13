@@ -2,7 +2,12 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import MarkdownEditor from './MarkdownEditor.svelte';
-import type { DrawingEditorModule, DrawingEditorOptions, DrawingSaver } from './index.js';
+import type {
+	DrawingEditorModule,
+	DrawingEditorOptions,
+	DrawingSaver,
+	DrawingSession
+} from './index.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -326,5 +331,110 @@ describe('insertDrawing', () => {
 		await expect.poll(() => overlay()).toBeNull();
 		expect(saveDrawing).not.toHaveBeenCalled();
 		expect(onchange).not.toHaveBeenCalled();
+	});
+});
+
+describe('hostDrawing (the app shows the drawing editor)', () => {
+	/** Records the sessions the app is handed, and mounts each in a container of its own. */
+	function host() {
+		const sessions: DrawingSession[] = [];
+		const closed = vi.fn();
+		const hostDrawing = vi.fn((session: DrawingSession) => {
+			sessions.push(session);
+			const container = document.createElement('div');
+			document.body.append(container);
+			const unmount = session.mount(container);
+			return () => {
+				closed();
+				unmount?.();
+				container.remove();
+			};
+		});
+		return { sessions, closed, hostDrawing, last: () => sessions.at(-1)! };
+	}
+
+	test('hands the app a session instead of showing the overlay', async () => {
+		const fake = fakeEditor();
+		const app = host();
+		const { container } = await render(MarkdownEditor, {
+			value: DOC,
+			resolveImageUrl,
+			loadDrawingEditor: fake.load,
+			saveDrawing: vi.fn<DrawingSaver>(async () => {}),
+			hostDrawing: app.hostDrawing
+		});
+		await expect.poll(() => editButton(container)).toBeTruthy();
+		await userEvent.hover(container.querySelector('.cm-sd-drawing')!);
+		await userEvent.click(editButton(container)!);
+
+		await expect.poll(() => app.last()?.status).toBe('ready');
+		expect(overlay()).toBeNull();
+		expect([app.last().title, app.last().isNew]).toEqual(['sketch.excalidraw.svg', false]);
+		expect(fake.mounted.at(-1)!.options.svg).toBe(STORED);
+	});
+
+	test('saves through the session on done(), then closes it', async () => {
+		const fake = fakeEditor();
+		const app = host();
+		const saveDrawing = vi.fn<DrawingSaver>(async () => {});
+		const { component } = await render(MarkdownEditor, {
+			value: 'x',
+			loadDrawingEditor: fake.load,
+			saveDrawing,
+			hostDrawing: app.hostDrawing
+		});
+		void component.insertDrawing();
+		await expect.poll(() => app.last()?.status).toBe('ready');
+		fake.draw();
+
+		await app.last().done();
+
+		expect(saveDrawing).toHaveBeenCalledOnce();
+		expect(app.closed).toHaveBeenCalledOnce();
+	});
+
+	test('discard() closes without saving; a failed save stays open with its error', async () => {
+		const fake = fakeEditor();
+		const app = host();
+		const saveDrawing = vi.fn<DrawingSaver>(async () => {
+			throw new Error('disk full');
+		});
+		const { component } = await render(MarkdownEditor, {
+			value: 'x',
+			loadDrawingEditor: fake.load,
+			saveDrawing,
+			hostDrawing: app.hostDrawing
+		});
+		void component.insertDrawing();
+		await expect.poll(() => app.last()?.status).toBe('ready');
+		fake.draw();
+
+		await app.last().done();
+		expect([app.closed.mock.calls.length, app.last().status]).toEqual([0, 'ready']);
+		expect(app.last().error).toContain('disk full');
+
+		app.last().discard();
+		await expect.poll(() => app.closed.mock.calls.length).toBe(1);
+	});
+
+	test('handleKeydown saves on Cmd/Ctrl-S', async () => {
+		const fake = fakeEditor();
+		const app = host();
+		const saveDrawing = vi.fn<DrawingSaver>(async () => {});
+		const { component } = await render(MarkdownEditor, {
+			value: 'x',
+			loadDrawingEditor: fake.load,
+			saveDrawing,
+			hostDrawing: app.hostDrawing
+		});
+		void component.insertDrawing();
+		await expect.poll(() => app.last()?.status).toBe('ready');
+		fake.draw();
+
+		const event = new KeyboardEvent('keydown', { key: 's', metaKey: true, cancelable: true });
+		app.last().handleKeydown(event);
+
+		expect(event.defaultPrevented).toBe(true);
+		await expect.poll(() => saveDrawing.mock.calls.length).toBe(1);
 	});
 });

@@ -307,6 +307,7 @@ npm install react react-dom @excalidraw/excalidraw
 - With Vite, add `resolve: { dedupe: ['react', 'react-dom'] }` so Excalidraw gets a single copy of React.
 - Excalidraw loads its fonts from a CDN unless `window.EXCALIDRAW_ASSET_PATH` is set. For an offline app, copy `node_modules/@excalidraw/excalidraw/dist/prod/fonts` into your static assets and set the path to the folder that contains `fonts/` before opening a drawing.
 - Excalidraw follows `prefers-color-scheme`. The overlay can be themed with `--sd-drawing-bg`, `--sd-drawing-color` and `--sd-drawing-z-index`.
+- To show the drawing editor in a window of your own (say, inside your layout rather than over the whole page), pass `hostDrawing`. It gets the open drawing's `session`: attach `session.mount` to an element with a size, show `session.title`, `session.status` (`loading`, `ready`, `saving`, `failed`) and `session.error`, wire buttons to `session.done()` and `session.discard()`, and listen for `session.handleKeydown` in the capture phase (Cmd/Ctrl-S saves). Return a cleanup; it runs when the drawing closes. `status` and `error` are reactive.
 - To choose the theme yourself, or give new drawings a canvas colour (saved with them), wrap the module's `mountDrawingEditor` and add to its options: `theme: 'light'`, `background: '#f5efe0'`. Saved drawings keep their own background.
 
   ```ts
@@ -387,6 +388,7 @@ Set these CSS custom properties on the editor or any ancestor. Heading lines als
 | `newDrawingSrc`        | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.                                                                     |
 | `mergeExternalChanges` | `boolean`                                                    | Apply outside `value` changes as edits (keeping cursor, scroll and undo) instead of a fresh document. For one note open in several editors. |
 | `ondrawingchange`      | `(isOpen: boolean) => void`                                  | Called when a drawing opens or closes full screen.                                                                                          |
+| `hostDrawing`          | `(session: DrawingSession) => void \| (() => void)`          | Shows the drawing editor in your own window instead of the full-screen one. See [Drawings](#drawings).                                      |
 | `onformatchange`       | `(state: FormatState) => void`                               | Called with the styles at the cursor when they change. See [Toolbars](#toolbars).                                                           |
 
 Methods (through `bind:this`): `format(command)`, `insertTable(rows, columns)`, `insertCallout(kind)`, `insertImage(file)` and `insertDrawing()`. See [Toolbars](#toolbars).
