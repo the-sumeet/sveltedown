@@ -37,6 +37,36 @@ describe('the command API', () => {
 		expect(onchange).toHaveBeenLastCalledWith(expected);
 	});
 
+	test('insertTable inserts a table of the size, header row included', async () => {
+		const onchange = vi.fn();
+		const { component } = await render(MarkdownEditor, { value: '', onchange });
+
+		component.insertTable(3, 2);
+
+		expect(onchange).toHaveBeenLastCalledWith(
+			'| Column 1 | Column 2 |\n| --- | --- |\n| | |\n| | |\n'
+		);
+	});
+
+	test('insertCallout inserts a callout of the kind', async () => {
+		const onchange = vi.fn();
+		const { component } = await render(MarkdownEditor, { value: '', onchange });
+
+		component.insertCallout('warning');
+
+		expect(onchange).toHaveBeenLastCalledWith('> [!warning]\n> \n');
+	});
+
+	test('the insert methods do nothing when read-only', async () => {
+		const onchange = vi.fn();
+		const { component } = await render(MarkdownEditor, { value: 'x', onchange, readonly: true });
+
+		component.insertTable(2, 2);
+		component.insertCallout('tip');
+
+		expect(onchange).not.toHaveBeenCalled();
+	});
+
 	test('insertImage uploads the file and inserts it at the cursor', async () => {
 		const uploadImage = vi.fn(async (file: File) => `attachments/${file.name}`);
 		const onchange = vi.fn();

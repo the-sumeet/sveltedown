@@ -58,6 +58,8 @@ Ctrl instead of ⌘ on Windows and Linux. Each works on every selection, and tog
 The editor has no toolbar of its own, but gives you what one needs. Through `bind:this`:
 
 - `format(command)` applies a command to the selection, as its button would, and keeps the editor focused. Commands: `bold`, `italic`, `strikethrough`, `highlight`, `code`, `link`, `paragraph`, `heading1`…`heading6`, `bulletList`, `orderedList`, `taskList`, `quote`, `codeBlock` (toggles), and `table`, `mathBlock`, `callout`, `rule` (inserted as their own block).
+- `insertTable(rows, columns)` inserts a table of that size (the header row counts as a row; each 1–20).
+- `insertCallout(kind)` inserts a callout of a kind from `CALLOUT_KINDS` (`note`, `tip`, `warning`…, exported for listing them).
 - `insertImage(file)` stores a file through `uploadImage` and inserts it at the cursor, as pasting it would.
 - `insertDrawing()` starts a new drawing (see [Drawings](#drawings)).
 
@@ -379,7 +381,7 @@ Set these CSS custom properties on the editor or any ancestor. Heading lines als
 | `ondrawingchange`      | `(isOpen: boolean) => void`                                  | Called when a drawing opens or closes full screen.                                                                                          |
 | `onformatchange`       | `(state: FormatState) => void`                               | Called with the styles at the cursor when they change. See [Toolbars](#toolbars).                                                           |
 
-Methods (through `bind:this`): `format(command)`, `insertImage(file)` and `insertDrawing()`. See [Toolbars](#toolbars).
+Methods (through `bind:this`): `format(command)`, `insertTable(rows, columns)`, `insertCallout(kind)`, `insertImage(file)` and `insertDrawing()`. See [Toolbars](#toolbars).
 
 ## Development
 

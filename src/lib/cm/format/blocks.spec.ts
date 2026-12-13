@@ -3,10 +3,12 @@ import { undo } from '@codemirror/commands';
 import { EditorSelection, type StateCommand } from '@codemirror/state';
 import { markdownState } from '../../../tests/markdownState.js';
 import {
+	calloutCommand,
 	insertCallout,
 	insertMathBlock,
 	insertRule,
 	insertTable,
+	tableCommand,
 	setHeading,
 	toggleBulletList,
 	toggleCodeBlock,
@@ -87,6 +89,48 @@ describe('toggleCodeBlock', () => {
 	});
 });
 
+describe('tableCommand', () => {
+	const cursorIn = (command: StateCommand, doc: string) => {
+		let state = markdownState(doc, doc.length);
+		command({ state, dispatch: (tr) => (state = tr.state) });
+		return [state.doc.toString(), state.selection.main.head] as const;
+	};
+
+	test('makes a header row and rows - 1 body rows, with the cursor in the first header cell', () => {
+		const [doc, head] = cursorIn(tableCommand(3, 4), '');
+
+		expect(doc).toBe(
+			'| Column 1 | Column 2 | Column 3 | Column 4 |\n' +
+				'| --- | --- | --- | --- |\n' +
+				'| | | | |\n' +
+				'| | | | |\n'
+		);
+		expect(doc.slice(head, head + 8)).toBe('Column 1');
+	});
+
+	test('a 1×1 table is just a header', () => {
+		expect(cursorIn(tableCommand(1, 1), '')[0]).toBe('| Column 1 |\n| --- |\n');
+	});
+
+	test('clamps sizes to 1–20', () => {
+		const [doc] = cursorIn(tableCommand(0, 50), '');
+
+		expect(doc.split('\n')[0].match(/Column/g)).toHaveLength(20);
+		expect(doc.trimEnd().split('\n')).toHaveLength(2);
+	});
+});
+
+describe('calloutCommand', () => {
+	test('inserts a callout of the kind, the cursor on its body line', () => {
+		let state = markdownState('Text', 4);
+		calloutCommand('warning')({ state, dispatch: (tr) => (state = tr.state) });
+
+		expect(state.doc.toString()).toBe('Text\n\n> [!warning]\n> \n');
+		expect(state.doc.lineAt(state.selection.main.head).text).toBe('> ');
+		expect(state.selection.main.head).toBe(state.doc.lineAt(state.selection.main.head).to);
+	});
+});
+
 describe('inserts', () => {
 	test.each([
 		['a table', insertTable, 'Text|', 'Text\n\n| Column 1 | Column 2 |\n| --- | --- |\n| | |\n'],
@@ -95,6 +139,14 @@ describe('inserts', () => {
 		['a rule', insertRule, 'Text|', 'Text\n\n---\n']
 	])('%s as its own block after the line', (_label, command, before, after) => {
 		expect(docAfter(command, before.replace('|', ''), before.indexOf('|'))).toBe(after);
+	});
+
+	test('leave one blank line before a following block, not two', () => {
+		expect(docAfter(insertRule, 'end\n\nnext', 3)).toBe('end\n\n---\n\nnext');
+	});
+
+	test('keep a blank line before following text that has none', () => {
+		expect(docAfter(insertRule, 'end\nnext', 3)).toBe('end\n\n---\n\nnext');
 	});
 
 	test('use the line itself when it is empty', () => {

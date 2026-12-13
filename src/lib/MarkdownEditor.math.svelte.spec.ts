@@ -34,6 +34,17 @@ describe('math', () => {
 		expect(container.querySelector('.cm-sd-code-header')).toBeNull();
 	});
 
+	test('shows an empty block as a placeholder, which opens its source when clicked', async () => {
+		const { container } = await render(MarkdownEditor, { value: 'top\n\n$$\n\n$$', loadKatex });
+		const empty = () => container.querySelector<HTMLElement>('.cm-sd-math-empty');
+		await expect.poll(() => empty()?.textContent).toBe('Empty math block');
+
+		await userEvent.click(empty()!);
+
+		await expect.poll(() => lineWith(container, '$$')).toBeTruthy();
+		expect(empty()).toBeNull();
+	});
+
 	test('shows a live preview below a block being edited', async () => {
 		const { container } = await render(MarkdownEditor, { value: 'top\n\n$$\nx\n$$', loadKatex });
 		await expect.poll(() => container.querySelector('.cm-sd-math-display')).toBeTruthy();

@@ -13,7 +13,14 @@ import {
 } from './decorations.js';
 import { mathBlocks } from './model.js';
 import { createMathRenderer, type KatexLoader } from './renderer.js';
-import { DISPLAY_CLASS, ERROR_CLASS, INVALID_CLASS, MATH_CLASS, PENDING_CLASS } from './widget.js';
+import {
+	DISPLAY_CLASS,
+	EMPTY_CLASS,
+	ERROR_CLASS,
+	INVALID_CLASS,
+	MATH_CLASS,
+	PENDING_CLASS
+} from './widget.js';
 
 const MUTED = 'var(--sd-mark-color, #9ca3af)';
 const ERROR = 'var(--sd-error-color, #dc2626)';
@@ -34,6 +41,7 @@ const mathTheme = EditorView.theme({
 		cursor: 'default'
 	},
 	[`.${PENDING_CLASS}`]: { color: MUTED, fontFamily: MONO_FONT, fontSize: '0.9em' },
+	[`.${EMPTY_CLASS}`]: { color: MUTED, fontSize: '0.9em', fontStyle: 'italic' },
 	[`.${INVALID_CLASS}`]: {
 		fontFamily: MONO_FONT,
 		fontSize: '0.9em',

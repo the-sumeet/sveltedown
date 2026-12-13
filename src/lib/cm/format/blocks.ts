@@ -148,7 +148,8 @@ export const toggleCodeBlock = command((state) => {
 
 /**
  * Puts `text` (a whole block, ending in a newline) on its own after the cursor's line, or in
- * place of the line if it's empty. `cursor` is where in `text` the cursor goes.
+ * place of the line if it's empty, with one blank line on each side. `cursor` is where in
+ * `text` the cursor goes.
  */
 function insertBlock(text: string, cursor: number): StateCommand {
 	return command((state) => {
@@ -156,8 +157,11 @@ function insertBlock(text: string, cursor: number): StateCommand {
 		const isEmpty = line.text.trim() === '';
 		const from = isEmpty ? line.from : line.to;
 		const prefix = isEmpty ? '' : '\n\n';
+		const next = line.number < state.doc.lines ? state.doc.line(line.number + 1) : null;
+		// A blank line already follows: the block's own newline would make it two.
+		const block = next?.text.trim() === '' ? text.replace(/\n$/, '') : text;
 		return {
-			changes: { from, to: isEmpty ? line.to : line.to, insert: prefix + text },
+			changes: { from, to: line.to, insert: prefix + block },
 			selection: EditorSelection.cursor(from + prefix.length + cursor),
 			...UNDO_STEP,
 			scrollIntoView: true
@@ -165,8 +169,34 @@ function insertBlock(text: string, cursor: number): StateCommand {
 	});
 }
 
-const TABLE = '| Column 1 | Column 2 |\n| --- | --- |\n| | |\n';
-export const insertTable = insertBlock(TABLE, 2);
+/** The largest table (rows or columns) the toolbar's commands make. */
+export const MAX_TABLE_SIZE = 20;
+
+const clampSize = (n: number) => Math.min(MAX_TABLE_SIZE, Math.max(1, Math.floor(n) || 1));
+
+/**
+ * Inserts a table `rows` tall (the header row included) and `columns` wide, each clamped to
+ * 1–{@link MAX_TABLE_SIZE}, with the cursor in the first header cell.
+ */
+export function tableCommand(rows: number, columns: number): StateCommand {
+	const width = clampSize(columns);
+	// `| a | b |`, or `| | |` for empty cells.
+	const row = (cell: (i: number) => string) => {
+		const cells = Array.from({ length: width }, (_, i) => cell(i));
+		return `|${cells.map((text) => (text ? ` ${text} ` : ' ')).join('|')}|\n`;
+	};
+	const text =
+		row((i) => `Column ${i + 1}`) + row(() => '---') + row(() => '').repeat(clampSize(rows) - 1);
+	return insertBlock(text, 2);
+}
+
+/** Inserts a callout of `kind` (`note`, `warning`…), with the cursor on its first body line. */
+export function calloutCommand(kind: string): StateCommand {
+	const header = `> [!${kind}]\n`;
+	return insertBlock(`${header}> \n`, header.length + 2);
+}
+
+export const insertTable = tableCommand(2, 2);
 export const insertMathBlock = insertBlock('$$\n\n$$\n', 3);
-export const insertCallout = insertBlock('> [!note]\n> \n', 12);
+export const insertCallout = calloutCommand('note');
 export const insertRule = insertBlock('---\n', 4);

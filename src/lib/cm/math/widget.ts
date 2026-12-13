@@ -6,6 +6,10 @@ export const DISPLAY_CLASS = 'cm-sd-math-display';
 export const PENDING_CLASS = 'cm-sd-math-pending';
 export const INVALID_CLASS = 'cm-sd-math-invalid';
 export const ERROR_CLASS = 'cm-sd-math-error';
+export const EMPTY_CLASS = 'cm-sd-math-empty';
+
+/** What an empty display block shows instead of a formula, which would take no space. */
+export const EMPTY_BLOCK_TEXT = 'Empty math block';
 
 /** `inline` stands in for `$…$`; `block` for a whole display block; `preview` sits below one being edited. */
 export type MathMode = 'inline' | 'block' | 'preview';
@@ -65,6 +69,11 @@ export class MathWidget extends WidgetType {
 
 	private show(element: HTMLElement, view: EditorView) {
 		element.dataset.tex = this.tex;
+		if (this.mode === 'block' && this.tex === '') {
+			element.classList.add(EMPTY_CLASS);
+			(element.firstElementChild as HTMLElement).textContent = EMPTY_BLOCK_TEXT;
+			return;
+		}
 		const result = this.renderer.render(this.tex, this.mode !== 'inline');
 		if (result) return this.apply(element, result);
 		element.classList.add(PENDING_CLASS);

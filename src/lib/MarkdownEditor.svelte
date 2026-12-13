@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Compartment, EditorState, Transaction, type Extension } from '@codemirror/state';
+	import {
+		Compartment,
+		EditorState,
+		Transaction,
+		type Extension,
+		type StateCommand
+	} from '@codemirror/state';
 	import { minimalChange } from './cm/diff.js';
 	import { FORMAT_COMMANDS, type FormatCommand } from './cm/format/api.js';
+	import { calloutCommand, tableCommand } from './cm/format/blocks.js';
+	import type { CalloutKind } from './cm/quotes/callouts.js';
 	import { formatState, sameFormatState, type FormatState } from './cm/format/state.js';
 	import { uploadFiles } from './cm/images/handlers.js';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
@@ -87,8 +95,23 @@
 
 	/** Applies a formatting command (as a toolbar button would) to the selection, then refocuses. */
 	export function format(command: FormatCommand): void {
+		run(FORMAT_COMMANDS[command]);
+	}
+
+	/** Inserts a table `rows` tall (header row included) and `columns` wide, each 1–20. */
+	export function insertTable(rows: number, columns: number): void {
+		run(tableCommand(rows, columns));
+	}
+
+	/** Inserts a callout of `kind` (see `CALLOUT_KINDS`). */
+	export function insertCallout(kind: CalloutKind): void {
+		run(calloutCommand(kind));
+	}
+
+	/** Runs a command on the editor, unless read-only, then refocuses it. */
+	function run(command: StateCommand): void {
 		if (!view || readonly) return;
-		FORMAT_COMMANDS[command](view);
+		command(view);
 		view.focus();
 	}
 
