@@ -38,6 +38,25 @@ function paste(target: HTMLElement, files: File[], data: Record<string, string> 
 }
 
 describe('images', () => {
+	test('are styled by the theme: rounded by --sd-image-radius, spaced, and kept in the line', async () => {
+		const { container } = await render(MarkdownEditor, { value: `![cat](${SVG})` });
+		(container.querySelector('.cm-editor') as HTMLElement).style.setProperty(
+			'--sd-image-radius',
+			'9px'
+		);
+
+		await loaded(container);
+		const style = getComputedStyle(image(container) as HTMLImageElement);
+
+		expect([
+			style.borderTopLeftRadius,
+			style.paddingTop,
+			style.display,
+			style.maxWidth,
+			style.animationName
+		]).toEqual(['9px', '4px', 'block', '100%', 'cm-sd-fade-in']);
+	});
+
 	test('render with their alt text, title and Obsidian-style width, hiding the source', async () => {
 		const { container } = await render(MarkdownEditor, { value: `![cat|120](${SVG} "A cat")` });
 

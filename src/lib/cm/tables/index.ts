@@ -8,8 +8,7 @@ import { nextCell, nextRow, previousCell, topLevelTables } from './commands.js';
 import { tableDecorations } from './decorations.js';
 
 const tablesTheme = EditorView.theme({
-	'.cm-sd-table': { overflowX: 'auto', paddingBlock: '0.25em' },
-	...fadeInOnMount('.cm-sd-table'),
+	...fadeInOnMount('.cm-sd-table', { overflowX: 'auto', paddingBlock: '0.25em' }),
 	'.cm-sd-table table': { borderCollapse: 'collapse' },
 	'.cm-sd-table th, .cm-sd-table td': {
 		border: '1px solid var(--sd-table-border, #e5e7eb)',

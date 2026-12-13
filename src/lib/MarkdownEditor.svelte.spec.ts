@@ -212,6 +212,20 @@ describe('MarkdownEditor', () => {
 			).toEqual(['center', 'right', '']);
 		});
 
+		test('scroll sideways when wider than the editor, and fade in', async () => {
+			const { container } = await render(MarkdownEditor, {
+				value: '| a | b |\n| - | - |\n| 1 | 2 |'
+			});
+
+			const style = getComputedStyle(container.querySelector('.cm-sd-table') as HTMLElement);
+
+			expect([style.overflowX, style.paddingTop, style.animationName]).toEqual([
+				'auto',
+				'4px',
+				'cm-sd-fade-in'
+			]);
+		});
+
 		test('render inline formatting in cells, and never link unsafe URLs', async () => {
 			const { container } = await render(MarkdownEditor, {
 				value: '| h |\n| - |\n| **b** [x](javascript:alert(1)) [y](https://y.dev) |'

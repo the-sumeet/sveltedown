@@ -19,9 +19,15 @@ export interface ImageOptions {
 }
 
 const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
-const imageFadeIn = fadeInOnMount(`.${IMAGE_CLASS} img`);
-
 const RADIUS = 'var(--sd-image-radius, 4px)';
+
+const imageFadeIn = fadeInOnMount(`.${IMAGE_CLASS} img`, {
+	display: 'block',
+	maxWidth: '100%',
+	height: 'auto',
+	paddingBlock: '0.25em',
+	borderRadius: RADIUS
+});
 
 const imagesTheme = EditorView.theme({
 	// Padding, not margins: CodeMirror's height map doesn't see margins.
@@ -45,13 +51,6 @@ const imagesTheme = EditorView.theme({
 		opacity: '1'
 	},
 
-	[`.${IMAGE_CLASS} img`]: {
-		display: 'block',
-		maxWidth: '100%',
-		height: 'auto',
-		paddingBlock: '0.25em',
-		borderRadius: RADIUS
-	},
 	...imageFadeIn,
 	[REDUCED_MOTION]: {
 		...imageFadeIn[REDUCED_MOTION],
