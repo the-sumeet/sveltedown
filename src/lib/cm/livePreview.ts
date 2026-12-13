@@ -25,6 +25,11 @@ const INLINE_MARKS: Record<string, string> = {
 
 const rule = Decoration.replace({ widget: new HorizontalRuleWidget() });
 
+/** Each heading line's class, so apps can space and style heading lines by level. */
+const headingLines = [1, 2, 3, 4, 5, 6].map((level) =>
+	Decoration.line({ class: `cm-sd-heading cm-sd-h${level}` })
+);
+
 /** Inline code is tinted between its backticks, whether they show or not. */
 export const INLINE_CODE_CLASS = 'cm-sd-inline-code';
 const inlineCode = Decoration.mark({ class: INLINE_CODE_CLASS });
@@ -144,6 +149,7 @@ export function buildDecorations(
 					isShown = isRevealed(node.from, node.to);
 				} else if (HEADING.test(name)) {
 					const line = state.doc.lineAt(node.from);
+					decorations.push(headingLines[Number(name.slice(-1)) - 1].range(line.from));
 					marks = headingMarks(state, node);
 					isShown = isRevealed(line.from, line.to);
 				} else if (name in INLINE_MARKS) {

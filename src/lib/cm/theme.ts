@@ -21,11 +21,22 @@ export const baseTheme = EditorView.theme({
 	// Only vertical padding here. CodeMirror's default `.cm-line` horizontal padding is kept
 	// so the caret at the start of a line is not clipped by the scroller's overflow.
 	'.cm-content': {
-		paddingBlock: 'var(--sd-padding-block, 1rem)'
+		paddingBlock: 'var(--sd-padding-block, 1rem)',
+		color: 'var(--sd-text-color, inherit)'
 	},
+	// Headings get room above them (the line's padding, so revealing `#` moves nothing).
+	'.cm-sd-heading': { paddingTop: 'var(--sd-heading-space, 0)' },
 	// CodeMirror reuses the cursor element and only moves it, so a transition makes it glide.
 	'.cm-cursor': {
-		transition: `left ${CARET_GLIDE}, top ${CARET_GLIDE}, height ${CARET_GLIDE}`
+		transition: `left ${CARET_GLIDE}, top ${CARET_GLIDE}, height ${CARET_GLIDE}`,
+		borderLeftColor: 'var(--sd-caret-color, currentColor)',
+		borderLeftWidth: 'var(--sd-caret-width, 1.2px)'
+	},
+	// One colour, focused or not, when the app sets one; else CodeMirror's own (grey, or lilac
+	// while focused).
+	'.cm-selectionBackground': { background: 'var(--sd-selection-bg, #d9d9d9)' },
+	'&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
+		background: 'var(--sd-selection-bg, #d7d4f0)'
 	},
 	'@media (prefers-reduced-motion: reduce)': {
 		'.cm-cursor': { transition: 'none' }

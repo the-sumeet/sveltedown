@@ -32,7 +32,8 @@ function hiddenSlices(doc: string, cursor: number, isFocused = true): Hidden[] {
 	const hidden: Hidden[] = [];
 	// Each hidden slice is a replace (point) decoration plus a wrapping mark; count it once.
 	eachDecoration(doc, cursor, isFocused, (from, to, decoration) => {
-		if (decoration.point) hidden.push({ from, text: doc.slice(from, to) });
+		// Line decorations (heading classes) are points too, but hide nothing.
+		if (decoration.point && from < to) hidden.push({ from, text: doc.slice(from, to) });
 	});
 	return hidden.sort((a, b) => a.from - b.from);
 }
@@ -267,5 +268,38 @@ describe('highlights', () => {
 
 		expect(hiddenSlices(doc, 0).map((h) => h.text)).toEqual(['==', '==']);
 		expect(hiddenSlices(doc, 5)).toEqual([]);
+	});
+});
+
+describe('heading lines', () => {
+	/** Line classes as `line: classes`. */
+	function lineClasses(doc: string, cursor: number): string[] {
+		const found: string[] = [];
+		eachDecoration(doc, cursor, true, (from, _to, decoration) => {
+			const className = decoration.spec.class as string | undefined;
+			if (decoration.spec.attributes === undefined && className?.includes('cm-sd-heading')) {
+				found.push(
+					`${doc.slice(from, doc.indexOf('\n', from) < 0 ? doc.length : doc.indexOf('\n', from))}: ${className}`
+				);
+			}
+		});
+		return found;
+	}
+
+	test('get a class for their level, revealed or not', () => {
+		const doc = '# One\n\ntext\n\n### Three';
+
+		expect(lineClasses(doc, 0)).toEqual([
+			'# One: cm-sd-heading cm-sd-h1',
+			'### Three: cm-sd-heading cm-sd-h3'
+		]);
+		expect(lineClasses(doc, doc.length)).toEqual([
+			'# One: cm-sd-heading cm-sd-h1',
+			'### Three: cm-sd-heading cm-sd-h3'
+		]);
+	});
+
+	test('leave other lines alone', () => {
+		expect(lineClasses('text\n\n- item', 0)).toEqual([]);
 	});
 });

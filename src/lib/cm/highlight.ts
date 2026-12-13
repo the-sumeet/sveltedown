@@ -15,9 +15,18 @@ const HEADING_TAGS = [
 ];
 const HEADING_SIZES = ['2em', '1.6em', '1.35em', '1.15em', '1em', '0.9em'];
 
+/** Heading styles, each overridable: `--sd-h1-size`…`--sd-h6-size`, and font, weight, colour. */
+const headingStyle = (level: number) => ({
+	fontSize: `var(--sd-h${level}-size, ${HEADING_SIZES[level - 1]})`,
+	fontWeight: 'var(--sd-heading-weight, bold)',
+	fontFamily: 'var(--sd-heading-font, inherit)',
+	color: `var(--sd-h${level}-color, var(--sd-heading-color, inherit))`,
+	lineHeight: 'var(--sd-heading-line-height, inherit)'
+});
+
 /** Rendered look for Markdown: styled text, with syntax marks muted for when they show. */
 export const markdownHighlightStyle = HighlightStyle.define([
-	...HEADING_TAGS.map((tag, i) => ({ tag, fontWeight: 'bold', fontSize: HEADING_SIZES[i] })),
+	...HEADING_TAGS.map((tag, i) => ({ tag, ...headingStyle(i + 1) })),
 	{ tag: tags.strong, fontWeight: 'bold' },
 	{ tag: tags.emphasis, fontStyle: 'italic' },
 	{ tag: tags.strikethrough, textDecoration: 'line-through' },
