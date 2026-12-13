@@ -3,6 +3,9 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { Compartment, EditorState, Transaction, type Extension } from '@codemirror/state';
 	import { minimalChange } from './cm/diff.js';
+	import { FORMAT_COMMANDS, type FormatCommand } from './cm/format/api.js';
+	import { formatState, sameFormatState, type FormatState } from './cm/format/state.js';
+	import { uploadFiles } from './cm/images/handlers.js';
 	import { EditorView, placeholder as placeholderExtension } from '@codemirror/view';
 	import DrawingOverlay from './DrawingOverlay.svelte';
 	import type { DrawingEditorModule } from './cm/drawings/editor.js';
@@ -38,7 +41,8 @@
 		saveDrawing,
 		newDrawingSrc,
 		mergeExternalChanges = false,
-		ondrawingchange
+		ondrawingchange,
+		onformatchange
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
@@ -80,6 +84,36 @@
 	};
 	const drawingsFor = (isEnabled: boolean): Extension =>
 		isEnabled ? drawingEditing.of(openDrawing) : [];
+
+	/** Applies a formatting command (as a toolbar button would) to the selection, then refocuses. */
+	export function format(command: FormatCommand): void {
+		if (!view || readonly) return;
+		FORMAT_COMMANDS[command](view);
+		view.focus();
+	}
+
+	/** Inserts an image file at the cursor through `uploadImage`, as pasting it would. */
+	export function insertImage(file: File): void {
+		if (!view || readonly) return;
+		if (!uploadImage) {
+			console.warn('sveltedown: insertImage needs an uploadImage prop to store the file');
+			return;
+		}
+		const { from, to } = view.state.selection.main;
+		if (from < to) view.dispatch({ changes: { from, to }, userEvent: 'delete' });
+		uploadFiles(view, uploadImage, [file], from);
+		view.focus();
+	}
+
+	/** Reports the styles at the cursor when they change (for a toolbar to show). */
+	let lastFormat: FormatState | null = null;
+	const reportFormat = EditorView.updateListener.of((update) => {
+		if (!onformatchange || !(update.docChanged || update.selectionSet || !lastFormat)) return;
+		const next = formatState(update.state);
+		if (lastFormat && sameFormatState(lastFormat, next)) return;
+		lastFormat = next;
+		onformatchange(next);
+	});
 
 	/** Opens the drawing editor on a new drawing, inserted at the cursor once saved. */
 	export async function insertDrawing(): Promise<void> {
@@ -161,7 +195,8 @@
 					drawingsCompartment.of(drawingsFor(canEditDrawings)),
 					// Saved drawings outlive a new document: the image cache still has the old files.
 					drawingOverrides.init(() => view?.state.field(drawingOverrides) ?? new Map()),
-					syncOut
+					syncOut,
+					reportFormat
 				]
 			})
 		);

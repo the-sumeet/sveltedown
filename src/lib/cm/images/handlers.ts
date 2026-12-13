@@ -19,7 +19,7 @@ function isRichText(data: DataTransfer): boolean {
 }
 
 /** Inserts placeholders for `files` at `pos`, then swaps in each upload's result. */
-function uploadFiles(view: EditorView, upload: ImageUploader, files: File[], pos: number) {
+export function uploadFiles(view: EditorView, upload: ImageUploader, files: File[], pos: number) {
 	const { spec, ids } = insertPlaceholders(
 		view.state,
 		files.map((file) => file.name),

@@ -53,6 +53,26 @@ Revealed marks fade in rather than pop. The caret glides between positions. All 
 
 Ctrl instead of ⌘ on Windows and Linux. Each works on every selection, and toggles: inside bold text (or with it selected), ⌘B takes the bold off.
 
+### Toolbars
+
+The editor has no toolbar of its own, but gives you what one needs. Through `bind:this`:
+
+- `format(command)` applies a command to the selection, as its button would, and keeps the editor focused. Commands: `bold`, `italic`, `strikethrough`, `highlight`, `code`, `link`, `paragraph`, `heading1`…`heading6`, `bulletList`, `orderedList`, `taskList`, `quote`, `codeBlock` (toggles), and `table`, `mathBlock`, `callout`, `rule` (inserted as their own block).
+- `insertImage(file)` stores a file through `uploadImage` and inserts it at the cursor, as pasting it would.
+- `insertDrawing()` starts a new drawing (see [Drawings](#drawings)).
+
+`onformatchange(state)` reports the styles at the cursor whenever they change: `state.marks` (a set of `bold`, `italic`, `strikethrough`, `highlight`, `code`, `link`) and `state.block` (`paragraph`, `h1`…`h6`, `bulletList`, `orderedList`, `taskList`, `quote` or `codeBlock`), for showing which buttons are active.
+
+```svelte
+<MarkdownEditor bind:this={editor} bind:value onformatchange={(state) => (format = state)} />
+<!-- Keep the editor's selection: act on mousedown and prevent the focus change. -->
+<button
+	aria-pressed={format?.marks.has('bold')}
+	onmousedown={(event) => event.preventDefault()}
+	onclick={() => editor.format('bold')}>Bold</button
+>
+```
+
 ### Tables
 
 GFM tables render as a grid. Clicking a cell, or moving the cursor into the table, shows it as raw Markdown with the cursor in that cell. While the table is raw:
@@ -357,8 +377,9 @@ Set these CSS custom properties on the editor or any ancestor. Heading lines als
 | `newDrawingSrc`        | `() => string \| Promise<string>`                            | The src for a new drawing. Defaults to `drawing-<time>.excalidraw.svg`.                                                                     |
 | `mergeExternalChanges` | `boolean`                                                    | Apply outside `value` changes as edits (keeping cursor, scroll and undo) instead of a fresh document. For one note open in several editors. |
 | `ondrawingchange`      | `(isOpen: boolean) => void`                                  | Called when a drawing opens or closes full screen.                                                                                          |
+| `onformatchange`       | `(state: FormatState) => void`                               | Called with the styles at the cursor when they change. See [Toolbars](#toolbars).                                                           |
 
-Methods (through `bind:this`): `insertDrawing()` opens the drawing editor on a new drawing.
+Methods (through `bind:this`): `format(command)`, `insertImage(file)` and `insertDrawing()`. See [Toolbars](#toolbars).
 
 ## Development
 

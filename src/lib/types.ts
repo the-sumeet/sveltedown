@@ -3,6 +3,7 @@ import type { ImageUploader } from './cm/images/upload.js';
 import type { LinkOpener } from './cm/links/open.js';
 import type { DrawingEditorLoader, DrawingSaver } from './cm/drawings/editor.js';
 import type { KatexLoader } from './cm/math/renderer.js';
+import type { FormatState } from './cm/format/state.js';
 import type { MermaidLoader } from './cm/mermaid/renderer.js';
 import type { TagOpener } from './cm/tags/index.js';
 
@@ -66,6 +67,8 @@ export interface MarkdownEditorProps {
 	 * where a new `value` is a fresh document (no undo back into the previous one).
 	 */
 	mergeExternalChanges?: boolean;
+	/** Called with the styles at the cursor (marks and block type) whenever they change, e.g. for a toolbar. */
+	onformatchange?: (state: FormatState) => void;
 	/** Called with `true` when a drawing opens full screen and `false` when it closes. */
 	ondrawingchange?: (isOpen: boolean) => void;
 }

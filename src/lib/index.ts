@@ -15,4 +15,6 @@ export type {
 export type { KatexApi, KatexLoader } from './cm/math/renderer.js';
 export type { MermaidApi, MermaidLoader } from './cm/mermaid/renderer.js';
 export type { TagOpener } from './cm/tags/index.js';
+export type { FormatCommand } from './cm/format/api.js';
+export type { FormatBlock, FormatMark, FormatState } from './cm/format/state.js';
 export type { MarkdownEditorProps } from './types.js';
