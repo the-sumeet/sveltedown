@@ -307,6 +307,14 @@ npm install react react-dom @excalidraw/excalidraw
 - With Vite, add `resolve: { dedupe: ['react', 'react-dom'] }` so Excalidraw gets a single copy of React.
 - Excalidraw loads its fonts from a CDN unless `window.EXCALIDRAW_ASSET_PATH` is set. For an offline app, copy `node_modules/@excalidraw/excalidraw/dist/prod/fonts` into your static assets and set the path to the folder that contains `fonts/` before opening a drawing.
 - Excalidraw follows `prefers-color-scheme`. The overlay can be themed with `--sd-drawing-bg`, `--sd-drawing-color` and `--sd-drawing-z-index`.
+- To choose the theme yourself, or give new drawings a canvas colour (saved with them), wrap the module's `mountDrawingEditor` and add to its options: `theme: 'light'`, `background: '#f5efe0'`. Saved drawings keep their own background.
+
+  ```ts
+  loadDrawingEditor={async () => {
+  	const { mountDrawingEditor } = await import('@the-sumeet/sveltedown/drawings');
+  	return { mountDrawingEditor: (el, options) => mountDrawingEditor(el, { ...options, theme: 'light', background: '#f5efe0' }) };
+  }}
+  ```
 
 ### Styling
 

@@ -8,6 +8,11 @@ export interface DrawingEditorOptions {
 	/** The drawing's SVG, with its scene embedded. Absent for a new drawing. */
 	svg?: string;
 	theme: 'light' | 'dark';
+	/**
+	 * The canvas colour for a new drawing (any CSS colour Excalidraw's picker understands, e.g.
+	 * `#f5efe0`). It is saved with the drawing. A saved drawing keeps its own.
+	 */
+	background?: string;
 }
 
 /** A drawing editor mounted in a container. */

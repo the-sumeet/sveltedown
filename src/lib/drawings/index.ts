@@ -38,10 +38,22 @@ async function sceneLoaded(api: ExcalidrawImperativeAPI, elementCount: number) {
 	}
 }
 
+/**
+ * Gives a new drawing its background. Excalidraw applies the change a frame or so later, so
+ * this waits for it: the drawing then counts as unchanged with it.
+ */
+async function setBackground(api: ExcalidrawImperativeAPI, color: string) {
+	api.updateScene({ appState: { viewBackgroundColor: color } });
+	for (let frame = 0; frame < MAX_LOAD_FRAMES; frame++) {
+		if (api.getAppState().viewBackgroundColor === color) return;
+		await nextFrame();
+	}
+}
+
 /** Mounts Excalidraw in `container` (which needs a size), opened on the drawing in `svg`. */
 export async function mountDrawingEditor(
 	container: HTMLElement,
-	{ svg, theme }: DrawingEditorOptions
+	{ svg, theme, background }: DrawingEditorOptions
 ): Promise<DrawingEditorHandle> {
 	const scene = svg ? await sceneOf(svg) : null;
 	const root = createRoot(container);
@@ -57,6 +69,7 @@ export async function mountDrawingEditor(
 		);
 	});
 	await sceneLoaded(api, scene?.elements.length ?? 0);
+	if (!scene && background) await setBackground(api, background);
 	const opened = fingerprint(api);
 
 	return {

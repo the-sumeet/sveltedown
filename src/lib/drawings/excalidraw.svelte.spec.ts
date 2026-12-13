@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { convertToExcalidrawElements, exportToSvg } from '@excalidraw/excalidraw';
+import { convertToExcalidrawElements, exportToSvg, loadFromBlob } from '@excalidraw/excalidraw';
 import { mountDrawingEditor } from './index.js';
 
 // Fonts come from the package (served by Vite), not Excalidraw's CDN.
@@ -18,6 +18,12 @@ function newContainer() {
 }
 
 type Skeleton = Parameters<typeof convertToExcalidrawElements>[0];
+
+/** The canvas colour saved in an exported drawing (in its embedded scene). */
+async function savedBackground(svg: string) {
+	const scene = await loadFromBlob(new Blob([svg], { type: 'image/svg+xml' }), null, null);
+	return scene.appState.viewBackgroundColor;
+}
 
 /** A drawing of one rectangle (or `skeleton`), saved the way the editor saves drawings. */
 async function rectangleSvg(
@@ -37,6 +43,28 @@ describe('mountDrawingEditor (Excalidraw)', () => {
 		const handle = await mountDrawingEditor(newContainer(), { theme: 'light' });
 
 		expect([handle.isEmpty(), handle.isDirty()]).toEqual([true, false]);
+		handle.destroy();
+	});
+
+	test('gives a new drawing the background it is opened with, unchanged', async () => {
+		const handle = await mountDrawingEditor(newContainer(), {
+			theme: 'light',
+			background: '#f5efe0'
+		});
+
+		expect(handle.isDirty()).toBe(false);
+		expect(await savedBackground(await handle.exportSvg())).toBe('#f5efe0');
+		handle.destroy();
+	});
+
+	test('keeps the background a saved drawing has, whatever background is given', async () => {
+		const handle = await mountDrawingEditor(newContainer(), {
+			svg: await rectangleSvg(),
+			theme: 'light',
+			background: '#f5efe0'
+		});
+
+		expect(await savedBackground(await handle.exportSvg())).toBe('#ffffff');
 		handle.destroy();
 	});
 
