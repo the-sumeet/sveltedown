@@ -106,3 +106,32 @@ describe('the command API', () => {
 		expect(states.length).toBe(count); // Still in bold: no new report.
 	});
 });
+
+describe('scrollMargins', () => {
+	/** An editor 200px tall in a scrolling box, with enough lines to scroll. */
+	async function tallNote(props: Record<string, unknown>) {
+		const box = document.createElement('div');
+		box.style.cssText = 'height: 200px; overflow-y: auto';
+		document.body.append(box);
+		const value = Array.from({ length: 60 }, (_, i) => `line ${i + 1}`).join('\n');
+		const { container } = await render(MarkdownEditor, { target: box, props: { value, ...props } });
+		const view = viewOf(container);
+		return { box, view };
+	}
+
+	/** How far the cursor's line is from the box's bottom edge after moving the cursor to `line`. */
+	async function roomBelowCursor(props: Record<string, unknown>, line: number) {
+		const { box, view } = await tallNote(props);
+		view.dispatch({ selection: { anchor: view.state.doc.line(line).from }, scrollIntoView: true });
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		const cursor = view.coordsAtPos(view.state.selection.main.head)!;
+		const room = box.getBoundingClientRect().bottom - cursor.bottom;
+		box.remove();
+		return room;
+	}
+
+	test('keep the cursor that far from the edges when scrolling it into view', async () => {
+		expect(await roomBelowCursor({}, 30)).toBeLessThan(20);
+		expect(await roomBelowCursor({ scrollMargins: { bottom: 80 } }, 30)).toBeGreaterThanOrEqual(79);
+	});
+});

@@ -52,7 +52,8 @@
 		mergeExternalChanges = false,
 		ondrawingchange,
 		onformatchange,
-		hostDrawing
+		hostDrawing,
+		scrollMargins
 	}: MarkdownEditorProps = $props();
 
 	const readonlyCompartment = new Compartment();
@@ -221,7 +222,9 @@
 					// Saved drawings outlive a new document: the image cache still has the old files.
 					drawingOverrides.init(() => view?.state.field(drawingOverrides) ?? new Map()),
 					syncOut,
-					reportFormat
+					reportFormat,
+					// Read when scrolling, so a changed prop applies without reconfiguring.
+					EditorView.scrollMargins.of(() => scrollMargins ?? null)
 				]
 			})
 		);

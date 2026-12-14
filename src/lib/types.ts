@@ -78,4 +78,17 @@ export interface MarkdownEditorProps {
 	 * error, call `done` or `discard`); return a cleanup, called when the drawing closes.
 	 */
 	hostDrawing?: (session: DrawingSession) => void | (() => void);
+	/**
+	 * Room (px) to keep between the cursor and the edges of the scrolling area when the editor
+	 * scrolls it into view, e.g. `{ bottom: 96 }` for a toolbar floating over the bottom.
+	 */
+	scrollMargins?: ScrollMargins;
+}
+
+/** Room around the cursor, in pixels, when scrolling it into view. */
+export interface ScrollMargins {
+	top?: number;
+	bottom?: number;
+	left?: number;
+	right?: number;
 }

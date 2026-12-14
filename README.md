@@ -389,6 +389,7 @@ Set these CSS custom properties on the editor or any ancestor. Heading lines als
 | `mergeExternalChanges` | `boolean`                                                    | Apply outside `value` changes as edits (keeping cursor, scroll and undo) instead of a fresh document. For one note open in several editors. |
 | `ondrawingchange`      | `(isOpen: boolean) => void`                                  | Called when a drawing opens or closes full screen.                                                                                          |
 | `hostDrawing`          | `(session: DrawingSession) => void \| (() => void)`          | Shows the drawing editor in your own window instead of the full-screen one. See [Drawings](#drawings).                                      |
+| `scrollMargins`        | `{ top?, bottom?, left?, right? }`                           | Room (px) to keep between the cursor and the scrolling area's edges, e.g. `{ bottom: 96 }` under a floating toolbar.                        |
 | `onformatchange`       | `(state: FormatState) => void`                               | Called with the styles at the cursor when they change. See [Toolbars](#toolbars).                                                           |
 
 Methods (through `bind:this`): `format(command)`, `insertTable(rows, columns)`, `insertCallout(kind)`, `insertImage(file)` and `insertDrawing()`. See [Toolbars](#toolbars).
